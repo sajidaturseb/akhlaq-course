@@ -330,7 +330,8 @@
       const stamp=new Date().toLocaleDateString('ru-RU');
       $('reportViews').hidden=false;
       $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек`;
-      $('cumulativeLegacyMeta').textContent=`Из прежнего журнала учтено работ: ${reportData.legacyLinkedCount||0}.`;
+      $('cumulativeLegacyMeta').textContent=`Из прежнего журнала учтено работ: ${reportData.legacyLinkedCount||0}.`
+        +(reportData.transferredLegacyCount?` Ещё ${reportData.transferredLegacyCount} работ переведённого ученика учтены в его новой группе.`:'');
       const tables=$('cumulativeTables');tables.replaceChildren();
       for(let start=0;start<lessons.length;start+=8) {
         const chunk=lessons.slice(start,start+8);
