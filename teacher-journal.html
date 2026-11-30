@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Укытучы журналы — очные группы</title>
+  <title>Укытучы журналы — отчёты по группам</title>
   <style>
     :root { color-scheme: light; --ink:#193a36; --green:#116c62; --mint:#e7f4ee; --line:#b8d9cf; --gold:#b89457; }
     * { box-sizing:border-box; }
@@ -30,12 +30,48 @@
     article p { margin:6px 0; overflow-wrap:anywhere; }
     .written { background:var(--mint); border-radius:10px; padding:12px 16px; margin-top:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .muted { color:#4e685f; }
+    .report-tools { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:18px 0; }
+    .report-tools label { margin:0; flex:1 1 280px; }
+    .report-tools select { margin-top:8px; }
+    .report-section { border-top:2px solid var(--line); margin-top:28px; padding-top:24px; }
+    .report-section h3 { font-family:Georgia,serif; font-size:clamp(23px,3vw,30px); margin:0 0 8px; }
+    .report-sheet { margin:22px 0 28px; }
+    .report-sheet h4 { margin:0 0 10px; font-size:20px; }
+    .report-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:12px; }
+    .report-table { width:100%; border-collapse:collapse; font-size:15px; white-space:nowrap; }
+    .report-table th,.report-table td { padding:7px 9px; border:1px solid #cbded7; text-align:center; }
+    .report-table th { background:#d9eee8; }
+    .report-table tr:nth-child(even) td { background:#f3faf7; }
+    .report-table .person { text-align:left; white-space:normal; min-width:220px; }
+    .report-table .code-cell { font-weight:700; font-variant-numeric:tabular-nums; }
+    .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
+    .report-meta { color:#45645c; margin:4px 0; }
+    .blank-name { display:inline-block; min-width:185px; border-bottom:1px solid #69877e; min-height:22px; }
+    .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
     [hidden] { display:none !important; }
-    @media print { header,.controls,.actions,.notice { display:none !important; } body { background:white; } article { break-inside:avoid; box-shadow:none; } }
+    @media print {
+      @page { size:A4 landscape; margin:10mm; }
+      header,.controls,.actions,.notice,#resultsCard,.report-tools,#reportStatus,.report-intro { display:none !important; }
+      body { background:white; font-size:12px; }
+      main { max-width:none; padding:0; }
+      .card { border:0; box-shadow:none; padding:0; margin:0; }
+      #reportPanel > h2 { display:none; }
+      .report-section { border:0; margin:0; padding:0; }
+      .report-section h3 { font-size:20px; }
+      .report-table-wrap { border:0; overflow:visible; }
+      .report-table { font-size:9px; }
+      .report-table th,.report-table td { padding:3px 5px; border-color:#999; }
+      .report-table .person { min-width:150px; }
+      .report-sheet { break-after:page; margin:12px 0; }
+      .report-sheet:last-child { break-after:auto; }
+      .report-key { font-size:10px; }
+      .report-meta { font-size:11px; }
+      body[data-print-mode="cumulative"] #missingReport,body[data-print-mode="missing"] #cumulativeReport { display:none !important; }
+    }
   </style>
 </head>
 <body>
-  <header><h1>Укытучы журналы</h1><div id="journalScope">Очные группы · шәхси керү коды</div></header>
+  <header><h1>Укытучы журналы</h1><div>Очные и онлайн группы · шәхси керү коды</div></header>
   <main>
     <section id="loginPanel" class="card">
       <h2>Журналга керү</h2>
@@ -64,15 +100,39 @@
         </div>
         <p id="journalError" class="error" role="alert"></p>
       </div>
-      <div class="card"><h2>Нәтиҗәләр / Результаты</h2><p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p><div id="results" class="results"></div><div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div></div>
+      <div id="resultsCard" class="card"><h2>Нәтиҗәләр / Результаты</h2><p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p><div id="results" class="results"></div><div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div></div>
+      <div id="reportPanel" class="card">
+        <h2>Отчёты по группе</h2>
+        <p class="hint report-intro">Накопительная таблица показывает лучший балл по каждому уроку. Во втором отчёте — ученики, которые ещё не проходили выбранный урок.</p>
+        <div class="report-tools">
+          <button id="buildReport" type="button">Сформировать отчёты</button>
+          <label for="reportIdentity">Как показать учеников
+            <select id="reportIdentity">
+              <option value="names">Фамилии и коды</option>
+              <option value="codes">Коды и пустая строка для фамилии</option>
+            </select>
+          </label>
+        </div>
+        <p id="reportStatus" class="muted" role="status">Выберите группу и предмет. Для списка непройденных работ выберите также урок.</p>
+        <div id="reportViews" hidden>
+          <section id="cumulativeReport" class="report-section">
+            <h3>Накопительный отчёт</h3>
+            <p id="cumulativeMeta" class="report-meta"></p>
+            <p class="report-meta">Лучший балл по каждому уроку; прочерк — тест ещё не пройден.</p>
+            <div id="cumulativeTables"></div>
+            <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
+          </section>
+          <section id="missingReport" class="report-section">
+            <h3>Кто ещё не прошёл урок</h3>
+            <p id="missingMeta" class="report-meta"></p>
+            <div id="missingTable"></div>
+            <div class="actions"><button id="printMissing" class="secondary" type="button" hidden>Распечатать список</button></div>
+          </section>
+        </div>
+      </div>
     </section>
   </main>
   <script>
-    const onlineMode = new URLSearchParams(location.search).get('mode') === 'online';
-    if (onlineMode) {
-      document.title = 'Укытучы журналы — онлайн төркемнәр';
-      document.getElementById('journalScope').textContent = 'Онлайн төркемнәр · шәхси керү коды';
-    }
     const endpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/teacher-journal-access';
     const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
     let code = '';
@@ -80,6 +140,8 @@
     let nextOffset = null;
     let lessonRequest = 0;
     let resultRequest = 0;
+    let reportRequest = 0;
+    let reportData = null;
     const $ = (id) => document.getElementById(id);
     async function request(payload) {
       const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,code})});
@@ -105,12 +167,21 @@
       $('status').textContent=message;
       $('journalError').textContent='';
     }
+    function clearReport() {
+      reportRequest++;
+      reportData=null;
+      $('reportViews').hidden=true;
+      $('cumulativeTables').replaceChildren();
+      $('missingTable').replaceChildren();
+      $('reportStatus').textContent='Выберите группу и предмет. Для списка непройденных работ выберите также урок.';
+    }
     async function updateLessons() {
       const requestId=++lessonRequest;
       const group=$('group').value,subject=$('subject').value;
       $('lesson').replaceChildren();
       option($('lesson'),'','Загрузка уроков…');
       clearResults('Выберите урок, чтобы увидеть результаты.');
+      clearReport();
       if(!group||!subject)return;
       try {
         const data=await request({action:'lessons',group,subject});
@@ -140,10 +211,8 @@
       code=$('code').value.trim();
       try {
         const data=await request({action:'login'});
-        const onlineGroup=group=>/^Онлайн 1 курс, (татар|рус) — \d+ группа$/.test(group);
-        grants=(Array.isArray(data.grants)?data.grants:[]).filter(g=>onlineMode?onlineGroup(g.group):!onlineGroup(g.group));
-        if(!grants.length)throw new Error(onlineMode?'Бу код онлайн төркемнәр өчен түгел.':'Этот код не для очных групп.');
-        $('teacherName').textContent=onlineMode?data.teacher.replace(/ \(онлайн\)$/,''):data.teacher;
+        grants=data.grants;
+        $('teacherName').textContent=data.teacher;
         $('group').replaceChildren();
         for(const group of [...new Set(grants.map(g=>g.group))]) option($('group'),group,group);
         updateSubjects(); $('loginPanel').hidden=true; $('journalPanel').hidden=false; $('code').value='';
@@ -151,8 +220,8 @@
     });
     $('group').addEventListener('change',updateSubjects);
     $('subject').addEventListener('change',updateLessons);
-    $('lesson').addEventListener('change',()=>clearResults('Нәтиҗәләрне күрсәтү өчен төймәгә басыгыз.'));
-    $('logout').addEventListener('click',()=>{ code='';grants=[];lessonRequest++;clearResults('');$('journalPanel').hidden=true;$('loginPanel').hidden=false; });
+    $('lesson').addEventListener('change',()=>{clearResults('Нәтиҗәләрне күрсәтү өчен төймәгә басыгыз.');clearReport();});
+    $('logout').addEventListener('click',()=>{ code='';grants=[];lessonRequest++;clearResults('');clearReport();$('journalPanel').hidden=true;$('loginPanel').hidden=false; });
     const line=(container,label,value)=>{ if(value===null||value===undefined||value==='')return; const p=document.createElement('p'); const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(String(value)));container.append(p); };
     function addRow(row) {
       const card=document.createElement('article');
@@ -182,6 +251,101 @@
       } catch(error) {if(requestId===resultRequest){$('status').textContent='';$('journalError').textContent=error.message;}}
     }
     $('load').addEventListener('click',()=>load(true));$('more').addEventListener('click',()=>load(false));
+
+    function reportCell(row,kind,value) {
+      const cell=document.createElement(kind);
+      if(kind==='th')cell.scope='col';
+      if(value instanceof Node)cell.append(value);else cell.textContent=String(value);
+      row.append(cell);
+      return cell;
+    }
+    function personCell(row,person) {
+      const cell=reportCell(row,'td','');
+      cell.className='person';
+      if($('reportIdentity').value==='codes') {
+        const blank=document.createElement('span');blank.className='blank-name';
+        blank.setAttribute('aria-label','Место для фамилии');cell.append(blank);
+      } else cell.textContent=person.name;
+    }
+    function reportTable(headings,people,makeCells) {
+      const wrap=document.createElement('div');wrap.className='report-table-wrap';
+      const table=document.createElement('table');table.className='report-table';
+      const thead=document.createElement('thead');const head=document.createElement('tr');
+      for(const heading of headings)reportCell(head,'th',heading);
+      thead.append(head);table.append(thead);
+      const tbody=document.createElement('tbody');
+      people.forEach((person,index)=>{
+        const row=document.createElement('tr');
+        reportCell(row,'td',index+1);
+        personCell(row,person);
+        reportCell(row,'td',person.code).className='code-cell';
+        makeCells(row,person);
+        tbody.append(row);
+      });
+      table.append(tbody);wrap.append(table);return wrap;
+    }
+    function renderReport() {
+      if(!reportData)return;
+      const roster=reportData.roster,lessons=reportData.lessons;
+      const best=new Map(reportData.best.map(item=>[`${item.code}|${item.lesson_key}`,item]));
+      const group=reportData.group,subject=names[reportData.subject]||reportData.subject;
+      const stamp=new Date().toLocaleDateString('ru-RU');
+      $('reportViews').hidden=false;
+      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек`;
+      const tables=$('cumulativeTables');tables.replaceChildren();
+      for(let start=0;start<lessons.length;start+=8) {
+        const chunk=lessons.slice(start,start+8);
+        const sheet=document.createElement('div');sheet.className='report-sheet';
+        const heading=document.createElement('h4');heading.textContent=`Уроки ${start+1}–${start+chunk.length}`;sheet.append(heading);
+        sheet.append(reportTable(['№','Фамилия','Код',...chunk.map((_,i)=>start+i+1)],roster,(row,person)=>{
+          for(const lesson of chunk){
+            const result=best.get(`${person.code}|${lesson.lesson_key}`);
+            reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
+          }
+        }));
+        const legend=document.createElement('p');legend.className='report-key';
+        legend.textContent=chunk.map((lesson,i)=>`${start+i+1} — ${lesson.lesson_title}`).join(' · ');
+        sheet.append(legend);tables.append(sheet);
+      }
+      const lessonKey=$('lesson').value;
+      const selected=lessons.find(item=>item.lesson_key===lessonKey);
+      const missing=$('missingTable');missing.replaceChildren();
+      $('printMissing').hidden=!selected;
+      if(!selected) {
+        $('missingMeta').textContent='Выберите урок выше, чтобы увидеть список тех, кто ещё не проходил его.';
+      } else {
+        const remaining=roster.filter(person=>!best.has(`${person.code}|${lessonKey}`));
+        $('missingMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Не прошли: ${remaining.length} из ${roster.length}`;
+        if(remaining.length)missing.append(reportTable(['№','Фамилия','Код'],remaining,()=>{}));
+        else {const done=document.createElement('p');done.textContent='Все ученики из списка прошли этот урок.';missing.append(done);}
+      }
+      $('reportStatus').textContent=reportData.unknownCodeCount
+        ? `Отчёты готовы. Есть результатов по кодам вне списка: ${reportData.unknownCodeCount}. Уточните состав группы.`
+        : 'Отчёты готовы. Их можно распечатать по отдельности.';
+    }
+    async function buildReport() {
+      const group=$('group').value,subject=$('subject').value;
+      if(!group||!subject){$('reportStatus').textContent='Сначала выберите группу и предмет.';return;}
+      const requestId=++reportRequest;
+      reportData=null;$('reportViews').hidden=true;
+      $('reportStatus').textContent='Собираю отчёты…';
+      try {
+        const data=await request({action:'report',group,subject});
+        if(requestId!==reportRequest)return;
+        reportData=data;renderReport();
+      } catch(error) {
+        if(requestId===reportRequest)$('reportStatus').textContent=error.message;
+      }
+    }
+    function printReport(kind) {
+      document.body.dataset.printMode=kind;
+      window.print();
+    }
+    window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
+    $('buildReport').addEventListener('click',buildReport);
+    $('reportIdentity').addEventListener('change',renderReport);
+    $('printCumulative').addEventListener('click',()=>printReport('cumulative'));
+    $('printMissing').addEventListener('click',()=>printReport('missing'));
   </script>
 </body>
 </html>
