@@ -44,6 +44,12 @@
     .report-table tr:nth-child(even) td { background:#f3faf7; }
     .report-table .person { text-align:left; white-space:normal; min-width:220px; }
     .report-table .code-cell { font-weight:700; font-variant-numeric:tabular-nums; }
+    .matrix-table { border-collapse:separate; border-spacing:0; }
+    .matrix-table th:first-child,.matrix-table td:first-child { position:sticky; left:0; z-index:3; min-width:34px; background:#fff; }
+    .matrix-table .person,.matrix-table th:nth-child(2) { position:sticky; left:34px; z-index:3; min-width:155px; max-width:155px; background:#fff; }
+    .matrix-table .code-cell,.matrix-table th:nth-child(3) { position:sticky; left:189px; z-index:3; min-width:65px; background:#fff; }
+    .matrix-table th:first-child,.matrix-table th:nth-child(2),.matrix-table th:nth-child(3) { background:#d9eee8; }
+    .report-caution { background:#fff5df; border-left:4px solid var(--gold); padding:10px 14px; margin:14px 0; font-size:16px; }
     .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
     .report-meta { color:#45645c; margin:4px 0; }
     .blank-name { display:inline-block; min-width:185px; border-bottom:1px solid #69877e; min-height:22px; }
@@ -62,6 +68,7 @@
       .report-table { font-size:9px; }
       .report-table th,.report-table td { padding:3px 5px; border-color:#999; }
       .report-table .person { min-width:150px; }
+      .matrix-table th,.matrix-table td,.matrix-table .person,.matrix-table .code-cell { position:static !important; min-width:0; max-width:none; }
       .report-sheet { break-after:page; margin:12px 0; }
       .report-sheet:last-child { break-after:auto; }
       .report-key { font-size:10px; }
@@ -118,14 +125,21 @@
           <section id="cumulativeReport" class="report-section">
             <h3>Накопительный отчёт</h3>
             <p id="cumulativeMeta" class="report-meta"></p>
-            <p class="report-meta">Лучший балл по каждому уроку; прочерк — тест ещё не пройден.</p>
+            <p class="report-meta">Лучший балл по каждому уроку; прочерк — нет работы, которую удалось связать с этим человеком.</p>
+            <p id="cumulativeLegacyMeta" class="report-meta"></p>
             <div id="cumulativeTables"></div>
+            <div id="unlinkedReport" hidden>
+              <h4>Старые работы без подтверждённого кода</h4>
+              <p class="report-caution">Эти работы сохранены в старом журнале, но введённое имя пока нельзя надёжно связать с человеком из списка. Проверьте их отдельно.</p>
+              <div id="unlinkedTable"></div>
+            </div>
             <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
           </section>
           <section id="missingReport" class="report-section">
             <h3>Кто ещё не прошёл урок</h3>
             <p id="missingMeta" class="report-meta"></p>
             <div id="missingTable"></div>
+            <div id="missingLegacy"></div>
             <div class="actions"><button id="printMissing" class="secondary" type="button" hidden>Распечатать список</button></div>
           </section>
         </div>
@@ -173,6 +187,9 @@
       $('reportViews').hidden=true;
       $('cumulativeTables').replaceChildren();
       $('missingTable').replaceChildren();
+      $('unlinkedTable').replaceChildren();
+      $('unlinkedReport').hidden=true;
+      $('missingLegacy').replaceChildren();
       $('reportStatus').textContent='Выберите группу и предмет. Для списка непройденных работ выберите также урок.';
     }
     async function updateLessons() {
@@ -267,16 +284,19 @@
         blank.setAttribute('aria-label','Место для фамилии');cell.append(blank);
       } else cell.textContent=person.name;
     }
-    function reportTable(headings,people,makeCells) {
+    function reportTable(headings,people,makeCells,matrix=false) {
       const wrap=document.createElement('div');wrap.className='report-table-wrap';
-      const table=document.createElement('table');table.className='report-table';
+      const table=document.createElement('table');table.className=`report-table${matrix?' matrix-table':''}`;
       const thead=document.createElement('thead');const head=document.createElement('tr');
-      for(const heading of headings)reportCell(head,'th',heading);
+      headings.forEach((heading,index)=>{
+        const cell=reportCell(head,'th',heading);
+        if(index===2)cell.className='code-cell';
+      });
       thead.append(head);table.append(thead);
       const tbody=document.createElement('tbody');
-      people.forEach((person,index)=>{
+      people.forEach((person)=>{
         const row=document.createElement('tr');
-        reportCell(row,'td',index+1);
+        reportCell(row,'td',person.number);
         personCell(row,person);
         reportCell(row,'td',person.code).className='code-cell';
         makeCells(row,person);
@@ -284,14 +304,33 @@
       });
       table.append(tbody);wrap.append(table);return wrap;
     }
+    function unlinkedTable(entries,includeLesson) {
+      const wrap=document.createElement('div');wrap.className='report-table-wrap';
+      const table=document.createElement('table');table.className='report-table';
+      const head=document.createElement('tr');
+      for(const label of ['Имя, введённое в старом тесте',...(includeLesson?['Урок']:[]),'Лучший балл','Работ'])reportCell(head,'th',label);
+      const thead=document.createElement('thead');thead.append(head);table.append(thead);
+      const tbody=document.createElement('tbody');
+      for(const entry of entries){
+        const row=document.createElement('tr');
+        reportCell(row,'td',entry.entered_name).className='person';
+        if(includeLesson)reportCell(row,'td',entry.lesson_title).className='person';
+        reportCell(row,'td',`${entry.score}/${entry.total}`);
+        reportCell(row,'td',entry.attempts);
+        tbody.append(row);
+      }
+      table.append(tbody);wrap.append(table);return wrap;
+    }
     function renderReport() {
       if(!reportData)return;
       const roster=reportData.roster,lessons=reportData.lessons;
       const best=new Map(reportData.best.map(item=>[`${item.code}|${item.lesson_key}`,item]));
+      const unlinked=Array.isArray(reportData.unmatchedLegacy)?reportData.unmatchedLegacy:[];
       const group=reportData.group,subject=names[reportData.subject]||reportData.subject;
       const stamp=new Date().toLocaleDateString('ru-RU');
       $('reportViews').hidden=false;
       $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек`;
+      $('cumulativeLegacyMeta').textContent=`Из прежнего журнала учтено работ: ${reportData.legacyLinkedCount||0}.`;
       const tables=$('cumulativeTables');tables.replaceChildren();
       for(let start=0;start<lessons.length;start+=8) {
         const chunk=lessons.slice(start,start+8);
@@ -302,26 +341,41 @@
             const result=best.get(`${person.code}|${lesson.lesson_key}`);
             reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
           }
-        }));
+        },true));
         const legend=document.createElement('p');legend.className='report-key';
         legend.textContent=chunk.map((lesson,i)=>`${start+i+1} — ${lesson.lesson_title}`).join(' · ');
         sheet.append(legend);tables.append(sheet);
       }
+      $('unlinkedReport').hidden=!unlinked.length;
+      $('unlinkedTable').replaceChildren();
+      if(unlinked.length){
+        const lessonOrder=new Map(lessons.map((lesson,index)=>[lesson.lesson_key,index]));
+        const sorted=[...unlinked].sort((a,b)=>(lessonOrder.get(a.lesson_key)||0)-(lessonOrder.get(b.lesson_key)||0)
+          ||a.entered_name.localeCompare(b.entered_name,'ru'));
+        $('unlinkedTable').append(unlinkedTable(sorted,true));
+      }
       const lessonKey=$('lesson').value;
       const selected=lessons.find(item=>item.lesson_key===lessonKey);
       const missing=$('missingTable');missing.replaceChildren();
+      const missingLegacy=$('missingLegacy');missingLegacy.replaceChildren();
       $('printMissing').hidden=!selected;
       if(!selected) {
-        $('missingMeta').textContent='Выберите урок выше, чтобы увидеть список тех, кто ещё не проходил его.';
+        $('missingMeta').textContent='Выберите урок выше, чтобы увидеть, у кого пока нет подтверждённой работы.';
       } else {
         const remaining=roster.filter(person=>!best.has(`${person.code}|${lessonKey}`));
-        $('missingMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Не прошли: ${remaining.length} из ${roster.length}`;
+        $('missingMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Нет подтверждённой работы: ${remaining.length} из ${roster.length}`;
         if(remaining.length)missing.append(reportTable(['№','Фамилия','Код'],remaining,()=>{}));
         else {const done=document.createElement('p');done.textContent='Все ученики из списка прошли этот урок.';missing.append(done);}
+        const oldForLesson=unlinked.filter(entry=>entry.lesson_key===lessonKey);
+        if(oldForLesson.length){
+          const caution=document.createElement('p');caution.className='report-caution';
+          caution.textContent=`Есть старые работы без подтверждённого кода: ${oldForLesson.reduce((sum,item)=>sum+item.attempts,0)}. Проверьте их перед выводом, кто не прошёл урок.`;
+          missingLegacy.append(caution,unlinkedTable(oldForLesson,false));
+        }
       }
-      $('reportStatus').textContent=reportData.unknownCodeCount
-        ? `Отчёты готовы. Есть результатов по кодам вне списка: ${reportData.unknownCodeCount}. Уточните состав группы.`
-        : 'Отчёты готовы. Их можно распечатать по отдельности.';
+      $('reportStatus').textContent=`Отчёты готовы. Учтено прежних работ: ${reportData.legacyLinkedCount||0}.`
+        +(reportData.unmatchedLegacyCount?` Без подтверждённого кода: ${reportData.unmatchedLegacyCount}; они показаны отдельно.`:'')
+        +(reportData.unknownCodeCount?` Результаты по кодам вне списка: ${reportData.unknownCodeCount}.`:'');
     }
     async function buildReport() {
       const group=$('group').value,subject=$('subject').value;
