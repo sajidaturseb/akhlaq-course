@@ -42,22 +42,45 @@
     .report-table th,.report-table td { padding:7px 9px; border:1px solid #cbded7; text-align:center; }
     .report-table th { background:#d9eee8; }
     .report-table tr:nth-child(even) td { background:#f3faf7; }
-    .report-table .person { text-align:left; white-space:normal; min-width:220px; }
+    .report-table .person { text-align:left; white-space:normal; }
     .report-table .code-cell { font-weight:700; font-variant-numeric:tabular-nums; }
-    .matrix-table { border-collapse:separate; border-spacing:0; }
-    .matrix-table th:first-child,.matrix-table td:first-child { position:sticky; left:0; z-index:3; min-width:34px; background:#fff; }
-    .matrix-table .person,.matrix-table th:nth-child(2) { position:sticky; left:34px; z-index:3; min-width:155px; max-width:155px; background:#fff; }
-    .matrix-table .code-cell,.matrix-table th:nth-child(3) { position:sticky; left:189px; z-index:3; min-width:65px; background:#fff; }
-    .matrix-table th:first-child,.matrix-table th:nth-child(2),.matrix-table th:nth-child(3) { background:#d9eee8; }
+    .weekly-table,.matrix-table { table-layout:fixed; white-space:normal; }
+    .weekly-table th:first-child,.matrix-table th:first-child { width:34px; }
+    .weekly-table th:nth-child(2) { width:45%; }
+    .matrix-table th:nth-child(2) { width:38%; }
+    .weekly-table td,.matrix-table td { overflow-wrap:anywhere; }
+    .identity-name { display:block; font-weight:700; line-height:1.25; }
+    .identity-code { display:block; font-size:12px; color:#48675e; font-variant-numeric:tabular-nums; margin-top:2px; }
+    .attempt-list { display:grid; gap:3px; text-align:left; }
+    .attempt { display:block; white-space:normal; line-height:1.3; }
+    .attempt time { color:#526c64; font-size:12px; }
+    .no-attempt { color:#7b8b85; }
+    .week-range { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:14px 0; }
+    .week-range label { flex:1 1 150px; margin:0; }
+    .week-range select { margin-top:7px; }
+    .pager { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0; }
+    .pager button { min-height:44px; padding:6px 12px; }
+    .pager span { font-size:15px; text-align:center; }
+    .report-sheet:not(.current) { display:none; }
+    details.card > summary { cursor:pointer; font-weight:700; font-size:22px; }
+    details.card > summary + * { margin-top:18px; }
     .report-caution { background:#fff5df; border-left:4px solid var(--gold); padding:10px 14px; margin:14px 0; font-size:16px; }
     .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
     .report-meta { color:#45645c; margin:4px 0; }
-    .blank-name { display:inline-block; min-width:185px; border-bottom:1px solid #69877e; min-height:22px; }
+    .blank-name { display:block; width:100%; border-bottom:1px solid #69877e; min-height:22px; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
     [hidden] { display:none !important; }
+    @media (max-width:560px) {
+      main { padding:16px 10px 50px; }
+      .card { padding:17px 14px; }
+      .report-table { font-size:12px; }
+      .report-table th,.report-table td { padding:5px 3px; }
+      .matrix-table th:nth-child(2) { width:37%; }
+      .weekly-table th:nth-child(2) { width:44%; }
+    }
     @media print {
       @page { size:A4 landscape; margin:10mm; }
-      header,.controls,.actions,.notice,#resultsCard,.report-tools,#reportStatus,.report-intro { display:none !important; }
+      header,.controls,.actions,.notice,#resultsCard,.report-tools,#reportStatus,.report-intro,.week-range,.pager,#unlinkedReport { display:none !important; }
       body { background:white; font-size:12px; }
       main { max-width:none; padding:0; }
       .card { border:0; box-shadow:none; padding:0; margin:0; }
@@ -68,12 +91,13 @@
       .report-table { font-size:9px; }
       .report-table th,.report-table td { padding:3px 5px; border-color:#999; }
       .report-table .person { min-width:150px; }
-      .matrix-table th,.matrix-table td,.matrix-table .person,.matrix-table .code-cell { position:static !important; min-width:0; max-width:none; }
+      .report-sheet:not(.current) { display:block; }
+      .identity-code,.attempt time { font-size:8px; }
       .report-sheet { break-after:page; margin:12px 0; }
       .report-sheet:last-child { break-after:auto; }
       .report-key { font-size:10px; }
       .report-meta { font-size:11px; }
-      body[data-print-mode="cumulative"] #missingReport,body[data-print-mode="missing"] #cumulativeReport { display:none !important; }
+      body[data-print-mode="cumulative"] #weeklyReport,body[data-print-mode="weekly"] #cumulativeReport { display:none !important; }
     }
   </style>
 </head>
@@ -99,51 +123,61 @@
         <select id="group"></select>
         <label for="subject">Фән / Предмет</label>
         <select id="subject"></select>
-        <label for="lesson">Дәрес / Урок</label>
-        <select id="lesson"><option value="">Сначала выберите группу и предмет</option></select>
-        <div class="actions">
-          <button id="load" type="button">Нәтиҗәләрне күрсәтергә / Показать</button>
-          <button id="logout" class="secondary" type="button">Чыгарга / Выйти</button>
-        </div>
-        <p id="journalError" class="error" role="alert"></p>
+        <div class="actions"><button id="logout" class="secondary" type="button">Чыгарга / Выйти</button></div>
       </div>
-      <div id="resultsCard" class="card"><h2>Нәтиҗәләр / Результаты</h2><p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p><div id="results" class="results"></div><div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div></div>
       <div id="reportPanel" class="card">
         <h2>Отчёты по группе</h2>
-        <p class="hint report-intro">Накопительная таблица показывает лучший балл по каждому уроку. Во втором отчёте — ученики, которые ещё не проходили выбранный урок.</p>
+        <p class="hint report-intro">Отчёт за одну неделю показывает все попытки каждого ученика. Накопительный отчёт показывает лучший балл за каждую неделю.</p>
         <div class="report-tools">
           <button id="buildReport" type="button">Сформировать отчёты</button>
           <label for="reportIdentity">Как показать учеников
             <select id="reportIdentity">
-              <option value="names">Фамилии и коды</option>
-              <option value="codes">Коды и пустая строка для фамилии</option>
+              <option value="short">Краткое имя и код</option>
+              <option value="names">Полное имя и код</option>
+              <option value="codes">Код и место для имени</option>
             </select>
           </label>
         </div>
-        <p id="reportStatus" class="muted" role="status">Выберите группу и предмет. Для списка непройденных работ выберите также урок.</p>
+        <p id="reportStatus" class="muted" role="status">Выберите группу и предмет, затем сформируйте отчёты.</p>
         <div id="reportViews" hidden>
+          <section id="weeklyReport" class="report-section">
+            <h3 id="weeklyTitle">Отчёт за последнюю неделю</h3>
+            <div class="week-range">
+              <label for="reportLesson"><span id="weeklySelectLabel">Выберите неделю</span>
+                <select id="reportLesson"></select>
+              </label>
+            </div>
+            <p id="weeklyMeta" class="report-meta"></p>
+            <p class="report-meta">Весь список группы. Попытки каждого ученика показаны по времени; прочерк означает, что подтверждённой работы нет.</p>
+            <div id="weeklyTable"></div>
+            <p id="weeklyLegacy" class="report-caution" hidden></p>
+            <div class="actions"><button id="printWeekly" class="secondary" type="button">Распечатать отчёт за неделю</button></div>
+          </section>
           <section id="cumulativeReport" class="report-section">
             <h3>Накопительный отчёт</h3>
             <p id="cumulativeMeta" class="report-meta"></p>
-            <p class="report-meta">Лучший балл по каждому уроку; прочерк — нет работы, которую удалось связать с этим человеком.</p>
+            <p class="report-meta">Лучший балл за каждую неделю; прочерк — нет подтверждённой работы.</p>
+            <div class="week-range">
+              <label for="weekFrom"><span class="rangeLabel">С недели</span><select id="weekFrom"></select></label>
+              <label for="weekTo"><span class="rangeLabel">По неделю</span><select id="weekTo"></select></label>
+            </div>
+            <div class="pager" id="weekPager"><button id="weekPrev" class="secondary" type="button">← Раньше</button><span id="weekPageLabel"></span><button id="weekNext" class="secondary" type="button">Дальше →</button></div>
             <p id="cumulativeLegacyMeta" class="report-meta"></p>
             <div id="cumulativeTables"></div>
-            <div id="unlinkedReport" hidden>
-              <h4>Старые работы без подтверждённого кода</h4>
-              <p class="report-caution">Эти работы сохранены в старом журнале, но введённое имя пока нельзя надёжно связать с человеком из списка. Проверьте их отдельно.</p>
-              <div id="unlinkedTable"></div>
-            </div>
             <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
           </section>
-          <section id="missingReport" class="report-section">
-            <h3>Кто ещё не прошёл урок</h3>
-            <p id="missingMeta" class="report-meta"></p>
-            <div id="missingTable"></div>
-            <div id="missingLegacy"></div>
-            <div class="actions"><button id="printMissing" class="secondary" type="button" hidden>Распечатать список</button></div>
-          </section>
+          <details id="unlinkedReport" class="report-section" hidden><summary>Старые работы без подтверждённого кода</summary><p class="report-caution">Эти работы сохранены в старом журнале, но введённое имя пока нельзя надёжно связать с человеком из списка. Проверьте их отдельно.</p><div id="unlinkedTable"></div></details>
         </div>
       </div>
+      <details id="resultsCard" class="card"><summary>Проверить отдельные работы</summary>
+        <label for="lesson">Дәрес / Урок</label>
+        <select id="lesson"><option value="">Сначала выберите группу и предмет</option></select>
+        <div class="actions"><button id="load" type="button">Нәтиҗәләрне күрсәтергә / Показать</button></div>
+        <p id="journalError" class="error" role="alert"></p>
+        <p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p>
+        <div id="results" class="results"></div>
+        <div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div>
+      </details>
     </section>
   </main>
   <script>
@@ -156,6 +190,7 @@
     let resultRequest = 0;
     let reportRequest = 0;
     let reportData = null;
+    let reportPage = 0;
     const $ = (id) => document.getElementById(id);
     async function request(payload) {
       const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,code})});
@@ -185,12 +220,11 @@
       reportRequest++;
       reportData=null;
       $('reportViews').hidden=true;
+      $('weeklyTable').replaceChildren();
       $('cumulativeTables').replaceChildren();
-      $('missingTable').replaceChildren();
       $('unlinkedTable').replaceChildren();
       $('unlinkedReport').hidden=true;
-      $('missingLegacy').replaceChildren();
-      $('reportStatus').textContent='Выберите группу и предмет. Для списка непройденных работ выберите также урок.';
+      $('reportStatus').textContent='Выберите группу и предмет, затем сформируйте отчёты.';
     }
     async function updateLessons() {
       const requestId=++lessonRequest;
@@ -237,7 +271,7 @@
     });
     $('group').addEventListener('change',updateSubjects);
     $('subject').addEventListener('change',updateLessons);
-    $('lesson').addEventListener('change',()=>{clearResults('Нәтиҗәләрне күрсәтү өчен төймәгә басыгыз.');clearReport();});
+    $('lesson').addEventListener('change',()=>clearResults('Нәтиҗәләрне күрсәтү өчен төймәгә басыгыз.'));
     $('logout').addEventListener('click',()=>{ code='';grants=[];lessonRequest++;clearResults('');clearReport();$('journalPanel').hidden=true;$('loginPanel').hidden=false; });
     const line=(container,label,value)=>{ if(value===null||value===undefined||value==='')return; const p=document.createElement('p'); const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(String(value)));container.append(p); };
     function addRow(row) {
@@ -276,29 +310,46 @@
       row.append(cell);
       return cell;
     }
+    let shortLabels = new Map();
+    function makeShortLabels(roster) {
+      const base = (person) => {
+        const parts=String(person.name||'').trim().split(/\s+/);
+        return parts.length>1 ? `${parts[0].slice(0,1)}. ${parts[1]}` : (parts[0]||'');
+      };
+      const counts=new Map();
+      for(const person of roster){const label=base(person).toLocaleLowerCase('ru');counts.set(label,(counts.get(label)||0)+1);}
+      return new Map(roster.map(person=>{
+        const parts=String(person.name||'').trim().split(/\s+/);
+        const label=base(person);
+        const disambiguated=counts.get(label.toLocaleLowerCase('ru'))>1&&parts[2] ? `${label} ${parts[2].slice(0,1)}.` : label;
+        return [person.code,disambiguated];
+      }));
+    }
     function personCell(row,person) {
       const cell=reportCell(row,'td','');
       cell.className='person';
       if($('reportIdentity').value==='codes') {
         const blank=document.createElement('span');blank.className='blank-name';
         blank.setAttribute('aria-label','Место для фамилии');cell.append(blank);
-      } else cell.textContent=person.name;
+      } else {
+        const name=document.createElement('span');name.className='identity-name';
+        name.textContent=$('reportIdentity').value==='names'?person.name:shortLabels.get(person.code)||person.name;
+        cell.append(name);
+      }
+      const codeLine=document.createElement('span');codeLine.className='identity-code';
+      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
     }
     function reportTable(headings,people,makeCells,matrix=false) {
       const wrap=document.createElement('div');wrap.className='report-table-wrap';
       const table=document.createElement('table');table.className=`report-table${matrix?' matrix-table':''}`;
       const thead=document.createElement('thead');const head=document.createElement('tr');
-      headings.forEach((heading,index)=>{
-        const cell=reportCell(head,'th',heading);
-        if(index===2)cell.className='code-cell';
-      });
+      headings.forEach(heading=>reportCell(head,'th',heading));
       thead.append(head);table.append(thead);
       const tbody=document.createElement('tbody');
       people.forEach((person)=>{
         const row=document.createElement('tr');
         reportCell(row,'td',person.number);
         personCell(row,person);
-        reportCell(row,'td',person.code).className='code-cell';
         makeCells(row,person);
         tbody.append(row);
       });
@@ -321,32 +372,104 @@
       }
       table.append(tbody);wrap.append(table);return wrap;
     }
+    const reportLabel=(lesson,index)=>reportData.subject==='tafsir'
+      ? `${index+1}. ${lesson.lesson_title}`
+      : `${lesson.lesson_key}-я неделя — ${lesson.lesson_title}`;
+    function fillReportChoices() {
+      const lessons=reportData.lessons;
+      const savedKey=`teacher-report-week:${reportData.group}:${reportData.subject}`;
+      let saved='';try{saved=localStorage.getItem(savedKey)||'';}catch{}
+      const fallback=lessons[Math.min(7,lessons.length-1)]?.lesson_key||'';
+      const chosen=lessons.some(lesson=>lesson.lesson_key===saved)?saved:fallback;
+      for(const id of ['reportLesson','weekFrom','weekTo']){
+        $(id).replaceChildren();
+        lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
+      }
+      $('reportLesson').value=chosen;
+      $('weekFrom').value=lessons[0]?.lesson_key||'';
+      $('weekTo').value=chosen;
+      const tafsir=reportData.subject==='tafsir';
+      $('weeklyTitle').textContent=tafsir?'Отчёт по одной суре':'Отчёт за последнюю неделю';
+      $('weeklySelectLabel').textContent=tafsir?'Выберите суру':'Выберите неделю';
+      for(const label of document.querySelectorAll('.rangeLabel'))label.textContent=tafsir
+        ? (label.parentElement.htmlFor==='weekFrom'?'С суры':'По суру')
+        : (label.parentElement.htmlFor==='weekFrom'?'С недели':'По неделю');
+      reportPage=0;
+    }
+    function formatAttemptDate(value) {
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?'':date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    }
     function renderReport() {
       if(!reportData)return;
       const roster=reportData.roster,lessons=reportData.lessons;
       const best=new Map(reportData.best.map(item=>[`${item.code}|${item.lesson_key}`,item]));
+      const attempts=new Map();
+      for(const item of reportData.attempts||[]){
+        const key=`${item.code}|${item.lesson_key}`;
+        if(!attempts.has(key))attempts.set(key,[]);
+        attempts.get(key).push(item);
+      }
       const unlinked=Array.isArray(reportData.unmatchedLegacy)?reportData.unmatchedLegacy:[];
       const group=reportData.group,subject=names[reportData.subject]||reportData.subject;
       const stamp=new Date().toLocaleDateString('ru-RU');
+      shortLabels=makeShortLabels(roster);
       $('reportViews').hidden=false;
-      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек`;
+      const selected=lessons.find(lesson=>lesson.lesson_key===$('reportLesson').value);
+      $('weeklyTable').replaceChildren();
+      if(selected){
+        let completed=0,attemptCount=0;
+        const table=reportTable(['№','Ученик','Все попытки'],roster,(row,person)=>{
+          const list=attempts.get(`${person.code}|${selected.lesson_key}`)||[];
+          const cell=reportCell(row,'td','');
+          if(!list.length){cell.textContent='—';cell.className='no-attempt';return;}
+          completed++;attemptCount+=list.length;
+          const stack=document.createElement('div');stack.className='attempt-list';
+          list.forEach((attempt,index)=>{
+            const line=document.createElement('span');line.className='attempt';
+            const score=document.createElement('strong');score.textContent=`${index+1}. ${attempt.score}/${attempt.total}`;
+            line.append(score);
+            const when=formatAttemptDate(attempt.submitted_at);
+            if(when){const time=document.createElement('time');time.textContent=` · ${when}`;line.append(time);}
+            stack.append(line);
+          });
+          cell.append(stack);
+        });
+        table.querySelector('table').classList.add('weekly-table');
+        $('weeklyTable').append(table);
+        $('weeklyMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Прошли: ${completed} из ${roster.length} · Попыток: ${attemptCount}`;
+        const unresolved=unlinked.filter(item=>item.lesson_key===selected.lesson_key);
+        $('weeklyLegacy').hidden=!unresolved.length;
+        if(unresolved.length)$('weeklyLegacy').textContent=`Есть ${unresolved.reduce((sum,item)=>sum+item.attempts,0)} старых работ без подтверждённого кода. Они показаны отдельно ниже; прочерк в списке может требовать проверки.`;
+      }
+      const from=Math.max(0,lessons.findIndex(item=>item.lesson_key===$('weekFrom').value));
+      const to=Math.max(from,lessons.findIndex(item=>item.lesson_key===$('weekTo').value));
+      const range=lessons.slice(from,to+1);
+      const pages=Math.max(1,Math.ceil(range.length/4));
+      reportPage=Math.min(reportPage,pages-1);
+      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек · ${reportData.subject==='tafsir'?'Суры':'Недели'} ${from+1}–${to+1}`;
       $('cumulativeLegacyMeta').textContent=`Из прежнего журнала учтено работ: ${reportData.legacyLinkedCount||0}.`
         +(reportData.transferredLegacyCount?` Ещё ${reportData.transferredLegacyCount} работ переведённого ученика учтены в его новой группе.`:'');
       const tables=$('cumulativeTables');tables.replaceChildren();
-      for(let start=0;start<lessons.length;start+=8) {
-        const chunk=lessons.slice(start,start+8);
-        const sheet=document.createElement('div');sheet.className='report-sheet';
-        const heading=document.createElement('h4');heading.textContent=`Уроки ${start+1}–${start+chunk.length}`;sheet.append(heading);
-        sheet.append(reportTable(['№','Фамилия','Код',...chunk.map((_,i)=>start+i+1)],roster,(row,person)=>{
+      for(let start=0;start<range.length;start+=4){
+        const chunk=range.slice(start,start+4);
+        const sheet=document.createElement('div');sheet.className=`report-sheet${start/4===reportPage?' current':''}`;
+        const heading=document.createElement('h4');heading.textContent=`${reportData.subject==='tafsir'?'Суры':'Недели'} ${from+start+1}–${from+start+chunk.length}`;sheet.append(heading);
+        sheet.append(reportTable(['№','Ученик',...chunk.map((_,i)=>from+start+i+1)],roster,(row,person)=>{
           for(const lesson of chunk){
             const result=best.get(`${person.code}|${lesson.lesson_key}`);
             reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
           }
         },true));
         const legend=document.createElement('p');legend.className='report-key';
-        legend.textContent=chunk.map((lesson,i)=>`${start+i+1} — ${lesson.lesson_title}`).join(' · ');
+        legend.textContent=chunk.map((lesson,i)=>`${from+start+i+1} — ${lesson.lesson_title}`).join(' · ');
         sheet.append(legend);tables.append(sheet);
       }
+      $('weekPager').hidden=pages<=1;
+      $('weekPrev').disabled=reportPage===0;
+      $('weekNext').disabled=reportPage>=pages-1;
+      const pageStart=from+reportPage*4+1;
+      $('weekPageLabel').textContent=`${reportData.subject==='tafsir'?'Суры':'Недели'} ${pageStart}–${Math.min(to+1,pageStart+3)} из ${from+1}–${to+1}`;
       $('unlinkedReport').hidden=!unlinked.length;
       $('unlinkedTable').replaceChildren();
       if(unlinked.length){
@@ -354,25 +477,6 @@
         const sorted=[...unlinked].sort((a,b)=>(lessonOrder.get(a.lesson_key)||0)-(lessonOrder.get(b.lesson_key)||0)
           ||a.entered_name.localeCompare(b.entered_name,'ru'));
         $('unlinkedTable').append(unlinkedTable(sorted,true));
-      }
-      const lessonKey=$('lesson').value;
-      const selected=lessons.find(item=>item.lesson_key===lessonKey);
-      const missing=$('missingTable');missing.replaceChildren();
-      const missingLegacy=$('missingLegacy');missingLegacy.replaceChildren();
-      $('printMissing').hidden=!selected;
-      if(!selected) {
-        $('missingMeta').textContent='Выберите урок выше, чтобы увидеть, у кого пока нет подтверждённой работы.';
-      } else {
-        const remaining=roster.filter(person=>!best.has(`${person.code}|${lessonKey}`));
-        $('missingMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Нет подтверждённой работы: ${remaining.length} из ${roster.length}`;
-        if(remaining.length)missing.append(reportTable(['№','Фамилия','Код'],remaining,()=>{}));
-        else {const done=document.createElement('p');done.textContent='Все ученики из списка прошли этот урок.';missing.append(done);}
-        const oldForLesson=unlinked.filter(entry=>entry.lesson_key===lessonKey);
-        if(oldForLesson.length){
-          const caution=document.createElement('p');caution.className='report-caution';
-          caution.textContent=`Есть старые работы без подтверждённого кода: ${oldForLesson.reduce((sum,item)=>sum+item.attempts,0)}. Проверьте их перед выводом, кто не прошёл урок.`;
-          missingLegacy.append(caution,unlinkedTable(oldForLesson,false));
-        }
       }
       $('reportStatus').textContent=`Отчёты готовы. Учтено прежних работ: ${reportData.legacyLinkedCount||0}.`
         +(reportData.unmatchedLegacyCount?` Без подтверждённого кода: ${reportData.unmatchedLegacyCount}; они показаны отдельно.`:'')
@@ -387,7 +491,7 @@
       try {
         const data=await request({action:'report',group,subject});
         if(requestId!==reportRequest)return;
-        reportData=data;renderReport();
+        reportData=data;fillReportChoices();renderReport();
       } catch(error) {
         if(requestId===reportRequest)$('reportStatus').textContent=error.message;
       }
@@ -399,8 +503,22 @@
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
     $('buildReport').addEventListener('click',buildReport);
     $('reportIdentity').addEventListener('change',renderReport);
+    $('reportLesson').addEventListener('change',()=>{
+      if(reportData){try{localStorage.setItem(`teacher-report-week:${reportData.group}:${reportData.subject}`,$('reportLesson').value);}catch{}}
+      renderReport();
+    });
+    $('weekFrom').addEventListener('change',()=>{
+      if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
+      reportPage=0;renderReport();
+    });
+    $('weekTo').addEventListener('change',()=>{
+      if($('weekTo').selectedIndex<$('weekFrom').selectedIndex)$('weekFrom').selectedIndex=$('weekTo').selectedIndex;
+      reportPage=0;renderReport();
+    });
+    $('weekPrev').addEventListener('click',()=>{reportPage=Math.max(0,reportPage-1);renderReport();});
+    $('weekNext').addEventListener('click',()=>{reportPage++;renderReport();});
+    $('printWeekly').addEventListener('click',()=>printReport('weekly'));
     $('printCumulative').addEventListener('click',()=>printReport('cumulative'));
-    $('printMissing').addEventListener('click',()=>printReport('missing'));
   </script>
 </body>
 </html>
