@@ -377,17 +377,14 @@
       : `${lesson.lesson_key}-я неделя — ${lesson.lesson_title}`;
     function fillReportChoices() {
       const lessons=reportData.lessons;
-      const savedKey=`teacher-report-week:${reportData.group}:${reportData.subject}`;
-      let saved='';try{saved=localStorage.getItem(savedKey)||'';}catch{}
       const fallback=lessons[Math.min(7,lessons.length-1)]?.lesson_key||'';
-      const chosen=lessons.some(lesson=>lesson.lesson_key===saved)?saved:fallback;
       for(const id of ['reportLesson','weekFrom','weekTo']){
         $(id).replaceChildren();
         lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
       }
-      $('reportLesson').value=chosen;
+      $('reportLesson').value=fallback;
       $('weekFrom').value=lessons[0]?.lesson_key||'';
-      $('weekTo').value=chosen;
+      $('weekTo').value=fallback;
       const tafsir=reportData.subject==='tafsir';
       $('weeklyTitle').textContent=tafsir?'Отчёт по одной суре':'Отчёт за последнюю неделю';
       $('weeklySelectLabel').textContent=tafsir?'Выберите суру':'Выберите неделю';
@@ -503,10 +500,7 @@
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
     $('buildReport').addEventListener('click',buildReport);
     $('reportIdentity').addEventListener('change',renderReport);
-    $('reportLesson').addEventListener('change',()=>{
-      if(reportData){try{localStorage.setItem(`teacher-report-week:${reportData.group}:${reportData.subject}`,$('reportLesson').value);}catch{}}
-      renderReport();
-    });
+    $('reportLesson').addEventListener('change',renderReport);
     $('weekFrom').addEventListener('change',()=>{
       if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
       reportPage=0;renderReport();
