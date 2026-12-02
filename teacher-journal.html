@@ -207,6 +207,26 @@
     const endpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/teacher-journal-access';
     const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tafsir30:'Тәфсир — 30 нчы җүз',tafsir29:'Тәфсир — 29 нчы җүз',tafsirSurahs:'Тәфсир — Ясин, Рахман, Вакыйга',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
     const isTafsir=(subject)=>['tafsir','tafsir30','tafsir29'].includes(subject);
+    const surah29Ranges=[[1,1,77],[2,4,76],[5,6,75],[7,10,67],[11,14,68],[15,18,69],[19,21,70],[22,24,71],[25,28,72],[29,31,73],[32,34,74]];
+    const surahNumber=(key)=>{
+      const id=Number(/^registry-(\d{5})$/.exec(String(key))?.[1]);
+      if(id>=20001&&id<=20037)return 115-(id-20000);
+      if(id>=21001&&id<=21034){
+        const test=id-21000;
+        return surah29Ranges.find(([from,to])=>test>=from&&test<=to)?.[2]||null;
+      }
+      return null;
+    };
+    const tafsirLessonLabel=(lesson)=>{
+      const number=surahNumber(lesson.lesson_key);
+      return number?`${number}. ${lesson.lesson_title}`:lesson.lesson_title||lesson.lesson_key;
+    };
+    const tafsirOrder=(a,b)=>{
+      const numberA=surahNumber(a.lesson_key),numberB=surahNumber(b.lesson_key);
+      return numberA&&numberB
+        ? numberB-numberA||Number(a.lesson_key.replace('registry-',''))-Number(b.lesson_key.replace('registry-',''))
+        : String(a.lesson_title).localeCompare(String(b.lesson_title),'tt');
+    };
     let code = '';
     let grants = [];
     let activeMode = new URLSearchParams(location.search).get('mode')==='online'?'online':'mosque';
@@ -348,11 +368,11 @@
         option($('lesson'),'','Выберите урок');
         const lessons=Array.isArray(data.lessons)?data.lessons:[];
         lessons.sort((a,b)=>isTafsir(subject)
-          ? String(a.lesson_title).localeCompare(String(b.lesson_title),'tt')
+          ? tafsirOrder(a,b)
           : Number(a.lesson_key)-Number(b.lesson_key));
         for(const lesson of lessons){
           const label=isTafsir(subject)
-            ? lesson.lesson_title||lesson.lesson_key
+            ? tafsirLessonLabel(lesson)
             : `${lesson.lesson_key} нче дәрес${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
           option($('lesson'),lesson.lesson_key,label);
         }
@@ -474,10 +494,11 @@
       table.append(tbody);wrap.append(table);return wrap;
     }
     const reportLabel=(lesson,index)=>isTafsir(reportData.subject)
-      ? `${index+1}. ${lesson.lesson_title}`
+      ? (surahNumber(lesson.lesson_key)?tafsirLessonLabel(lesson):`${index+1}. ${lesson.lesson_title}`)
       : `${lesson.lesson_key}-я неделя — ${lesson.lesson_title}`;
     function fillReportChoices() {
       const lessons=reportData.lessons;
+      if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
       const fallback=lessons[isTafsir(reportData.subject)?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
       for(const id of ['reportLesson','weekFrom','weekTo']){
         $(id).replaceChildren();
