@@ -62,6 +62,27 @@
     .week-range { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:14px 0; }
     .week-range label { flex:1 1 150px; margin:0; }
     .week-range select { margin-top:7px; }
+    .mode-switch { display:flex; gap:10px; margin:14px 0 18px; }
+    .mode-switch button { flex:1; background:#edf5f2; color:var(--ink); border:2px solid var(--line); }
+    .mode-switch button[aria-pressed="true"] { background:#125e55; color:white; border-color:#125e55; }
+    .group-picker-toggle { width:100%; text-align:left; background:#f4f8f6; color:var(--ink); border:2px solid var(--line); }
+    .group-picker-toggle::after { content:'▾'; float:right; }
+    .group-picker { border:2px solid var(--line); border-radius:14px; padding:10px; margin-top:8px; max-height:65vh; overflow:auto; background:#fff; }
+    .group-section { margin:8px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+    .group-section summary { padding:12px 16px; cursor:pointer; font-weight:700; background:#e7f4ee; }
+    .group-section.course-1 summary { background:#183a66; color:#fff; }
+    .group-section.course-2 summary { background:#235439; color:#fff; }
+    .group-section.course-3 summary { background:#713347; color:#fff; }
+    .group-section.course-4 summary { background:#503d73; color:#fff; }
+    .group-options { display:grid; gap:6px; padding:8px; }
+    .group-option { width:100%; min-height:48px; text-align:left; background:#f6faf8; color:var(--ink); border:1px solid var(--line); font-size:18px; font-weight:500; }
+    .group-option:hover,.group-option[aria-current="true"] { background:#dcefe9; color:var(--ink); }
+    .group-option.special { font-weight:800; }
+    .group-picker-toggle.course-1 { border-color:#183a66; }
+    .group-picker-toggle.course-2 { border-color:#235439; }
+    .group-picker-toggle.course-3 { border-color:#713347; }
+    .group-picker-toggle.course-4 { border-color:#503d73; }
+    .mode-switch[hidden],.group-picker[hidden],#group[hidden] { display:none !important; }
     .pager { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0; }
     .pager button { min-height:44px; padding:6px 12px; }
     .pager span { font-size:15px; text-align:center; }
@@ -124,8 +145,14 @@
     <section id="journalPanel" hidden>
       <div class="card controls">
         <h2 id="teacherName">Журнал</h2>
-        <label for="group">Төркем / Группа</label>
-        <select id="group"></select>
+        <div id="modeSwitch" class="mode-switch" hidden>
+          <button id="modeMosque" type="button" aria-pressed="false">Мечеть</button>
+          <button id="modeOnline" type="button" aria-pressed="false">Онлайн</button>
+        </div>
+        <label for="groupPickerToggle">Төркем / Группа</label>
+        <button id="groupPickerToggle" class="group-picker-toggle" type="button" aria-expanded="false" aria-controls="groupPicker">Выберите группу</button>
+        <div id="groupPicker" class="group-picker" hidden></div>
+        <select id="group" hidden aria-hidden="true" tabindex="-1"></select>
         <label for="subject">Фән / Предмет</label>
         <select id="subject"></select>
         <p id="subjectNotice" class="notice" hidden></p>
@@ -182,6 +209,8 @@
     const isTafsir=(subject)=>['tafsir','tafsir30','tafsir29'].includes(subject);
     let code = '';
     let grants = [];
+    let activeMode = new URLSearchParams(location.search).get('mode')==='online'?'online':'mosque';
+    const modeSelection = {mosque:'',online:''};
     let nextOffset = null;
     let lessonRequest = 0;
     let resultRequest = 0;
@@ -198,6 +227,73 @@
     }
     function option(select,value,label) {
       const element=document.createElement('option'); element.value=value; element.textContent=label; select.append(element);
+    }
+    const isOnlineGroup=(group)=>group.startsWith('Онлайн ')||group==='Остазлар · онлайн';
+    const sectionFor=(group)=>{
+      const course=/^([1-4]) курс/.exec(group);
+      if(course)return {key:`course-${course[1]}`,title:`${course[1]} курс`,color:`course-${course[1]}`};
+      if(group.startsWith('Онлайн 1 курс'))return {key:group.includes('рус')?'online-ru':'online-tt',title:group.includes('рус')?'1 курс · русский':'1 курс · татар',color:'course-1'};
+      if(group.startsWith('Коръән уку мәктәбе'))return {key:'quran',title:'Коръән уку мәктәбе',color:''};
+      return {key:'special',title:'Специальные направления',color:''};
+    };
+    const groupNumber=(group)=>Number(/(\d+) группа$/.exec(group)?.[1]||0);
+    function buildGroupPicker(){
+      const all=[...new Set(grants.map(g=>g.group).filter(Boolean))];
+      const hasMosque=all.some(g=>!isOnlineGroup(g)&&g!=='Преподаватели');
+      const hasOnline=all.some(isOnlineGroup);
+      if(activeMode==='mosque'&&!hasMosque&&hasOnline)activeMode='online';
+      if(activeMode==='online'&&!hasOnline&&hasMosque)activeMode='mosque';
+      $('modeSwitch').hidden=!(hasMosque&&hasOnline);
+      $('modeMosque').setAttribute('aria-pressed',String(activeMode==='mosque'));
+      $('modeOnline').setAttribute('aria-pressed',String(activeMode==='online'));
+      const shown=all.filter(g=>g==='Преподаватели'||isOnlineGroup(g)===(activeMode==='online'));
+      shown.sort((a,b)=>{
+        const sa=sectionFor(a),sb=sectionFor(b);
+        const order=['course-1','course-2','course-3','course-4','online-tt','online-ru','quran','special'];
+        const sectionOrder=order.indexOf(sa.key)-order.indexOf(sb.key);
+        return sectionOrder||groupNumber(a)-groupNumber(b)||a.localeCompare(b,'ru');
+      });
+      $('group').replaceChildren();
+      for(const group of shown)option($('group'),group,group);
+      const selected=shown.includes(modeSelection[activeMode])?modeSelection[activeMode]:shown[0]||'';
+      $('group').value=selected;
+      const picker=$('groupPicker');picker.replaceChildren();
+      let section=null,options=null,sectionKey='';
+      for(const group of shown){
+        const info=sectionFor(group);
+        if(info.key!==sectionKey){
+          section=document.createElement('details');section.className=`group-section ${info.color}`;
+          const heading=document.createElement('summary');heading.textContent=info.title;section.append(heading);
+          options=document.createElement('div');options.className='group-options';section.append(options);
+          picker.append(section);sectionKey=info.key;
+        }
+        const button=document.createElement('button');button.type='button';button.className='group-option';
+        if(info.key==='special')button.classList.add('special');
+        button.textContent=group;button.setAttribute('aria-current',String(group===selected));
+        button.addEventListener('click',()=>{
+          $('group').value=group;modeSelection[activeMode]=group;
+          $('groupPicker').hidden=true;$('groupPickerToggle').setAttribute('aria-expanded','false');
+          updatePickerLabel();updateSubjects();
+        });
+        options.append(button);
+        if(group===selected)section.open=true;
+      }
+      updatePickerLabel();
+      picker.hidden=true;$('groupPickerToggle').setAttribute('aria-expanded','false');
+    }
+    function updatePickerLabel(){
+      const selected=$('group').value,info=sectionFor(selected);
+      $('groupPickerToggle').textContent=selected||'Выберите группу';
+      $('groupPickerToggle').className=`group-picker-toggle ${info.color}`;
+      for(const button of $('groupPicker').querySelectorAll('.group-option'))
+        button.setAttribute('aria-current',String(button.textContent===selected));
+    }
+    $('groupPickerToggle').addEventListener('click',()=>{
+      const open=$('groupPicker').hidden;
+      $('groupPicker').hidden=!open;$('groupPickerToggle').setAttribute('aria-expanded',String(open));
+    });
+    for(const [id,mode] of [['modeMosque','mosque'],['modeOnline','online']]){
+      $(id).addEventListener('click',()=>{if(activeMode===mode)return;activeMode=mode;buildGroupPicker();updateSubjects();});
     }
     function updateSubjects() {
       const group=$('group').value;
@@ -275,8 +371,7 @@
         const data=await request({action:'login'});
         grants=data.grants;
         $('teacherName').textContent=data.teacher;
-        $('group').replaceChildren();
-        for(const group of [...new Set(grants.map(g=>g.group))]) option($('group'),group,group);
+        buildGroupPicker();
         updateSubjects(); $('loginPanel').hidden=true; $('journalPanel').hidden=false; $('code').value='';
       } catch(error) { code=''; $('loginError').textContent=error.message; }
     });
