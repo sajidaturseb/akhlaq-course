@@ -95,6 +95,12 @@
     .report-meta { color:#45645c; margin:4px 0; }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
+    .teacher-work-list { display:grid; gap:10px; margin-top:18px; }
+    .teacher-work-list details { border:1px solid var(--line); border-radius:12px; background:#f7fbf9; padding:12px 16px; }
+    .teacher-work-list summary { cursor:pointer; font-weight:700; }
+    .teacher-work-list .work-score { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-top:1px solid var(--line); }
+    .teacher-work-list .work-score:first-of-type { margin-top:10px; }
+    .teacher-work-list .work-score strong { white-space:nowrap; }
     [hidden] { display:none !important; }
     @media (max-width:560px) {
       main { padding:16px 10px 50px; }
@@ -167,6 +173,11 @@
         </div>
         <p id="reportStatus" class="muted" role="status"></p>
         <div id="reportViews" hidden>
+          <section id="teacherWork" class="report-section" hidden>
+            <h3>Работы преподавателей</h3>
+            <p id="teacherWorkMeta" class="report-meta"></p>
+            <div id="teacherWorkList" class="teacher-work-list"></div>
+          </section>
           <section id="weeklyReport" class="report-section">
             <h3 id="weeklyTitle">Отчёт за одну неделю</h3>
             <div class="week-range">
@@ -500,14 +511,17 @@
     function fillReportChoices() {
       const lessons=reportData.lessons;
       if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
-      const fallback=lessons[isTafsir(reportData.subject)?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
+      const completed=new Set((reportData.best||[]).map(item=>item.lesson_key));
+      const firstCompleted=lessons.findIndex(lesson=>completed.has(lesson.lesson_key));
+      const first=firstCompleted<0?0:firstCompleted;
+      const last=isTafsir(reportData.subject)?first:Math.min(first+7,lessons.length-1);
       for(const id of ['reportLesson','weekFrom','weekTo']){
         $(id).replaceChildren();
         lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
       }
-      $('reportLesson').value=fallback;
-      $('weekFrom').value=lessons[0]?.lesson_key||'';
-      $('weekTo').value=fallback;
+      $('reportLesson').value=lessons[first]?.lesson_key||'';
+      $('weekFrom').value=lessons[first]?.lesson_key||'';
+      $('weekTo').value=lessons[last]?.lesson_key||'';
       const tafsir=isTafsir(reportData.subject);
       $('weeklyTitle').textContent=tafsir?'Отчёт по одному тесту':'Отчёт за одну неделю';
       $('weeklySelectLabel').textContent=tafsir?'Выберите тест':'Выберите неделю';
@@ -515,6 +529,31 @@
         ? (label.parentElement.htmlFor==='weekFrom'?'С суры':'По суру')
         : (label.parentElement.htmlFor==='weekFrom'?'С недели':'По неделю');
       reportPage=0;
+    }
+    function renderTeacherWork(roster,lessons,best) {
+      const panel=$('teacherWork'),list=$('teacherWorkList');
+      panel.hidden=reportData.group!=='Преподаватели';
+      list.replaceChildren();
+      if(panel.hidden)return;
+      const lessonNames=new Map(lessons.map(lesson=>[lesson.lesson_key,lesson.lesson_title]));
+      const byCode=new Map(roster.map(person=>[person.code,[]]));
+      for(const item of best)if(byCode.has(item.code))byCode.get(item.code).push(item);
+      const withWork=roster.filter(person=>byCode.get(person.code).length);
+      $('teacherWorkMeta').textContent=`${names[reportData.subject]||reportData.subject}: есть работы у ${withWork.length} из ${roster.length} преподавателей. Нажмите на имя, чтобы увидеть уроки и баллы.`;
+      for(const person of [...withWork,...roster.filter(person=>!byCode.get(person.code).length)]){
+        const works=byCode.get(person.code);
+        const details=document.createElement('details');
+        const summary=document.createElement('summary');
+        summary.textContent=`${person.name} · ${works.length?`тестов: ${works.length}`:'работы пока не найдены'}`;
+        details.append(summary);
+        for(const work of works){
+          const row=document.createElement('div');row.className='work-score';
+          const title=document.createElement('span');title.textContent=lessonNames.get(work.lesson_key)||work.lesson_key;
+          const score=document.createElement('strong');score.textContent=`${work.score}/${work.total}`;
+          row.append(title,score);details.append(row);
+        }
+        list.append(details);
+      }
     }
     function formatAttemptDate(value) {
       const date=new Date(value);
@@ -535,6 +574,7 @@
       const stamp=new Date().toLocaleDateString('ru-RU');
       shortLabels=makeShortLabels(roster);
       $('reportViews').hidden=false;
+      renderTeacherWork(roster,lessons,reportData.best);
       $('weeklyReport').hidden=activeReport!=='weekly';
       $('cumulativeReport').hidden=activeReport!=='cumulative';
       const selected=lessons.find(lesson=>lesson.lesson_key===$('reportLesson').value);
