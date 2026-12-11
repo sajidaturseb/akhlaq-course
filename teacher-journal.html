@@ -95,12 +95,6 @@
     .report-meta { color:#45645c; margin:4px 0; }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
-    .teacher-work-list { display:grid; gap:10px; margin-top:18px; }
-    .teacher-work-list details { border:1px solid var(--line); border-radius:12px; background:#f7fbf9; padding:12px 16px; }
-    .teacher-work-list summary { cursor:pointer; font-weight:700; }
-    .teacher-work-list .work-score { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-top:1px solid var(--line); }
-    .teacher-work-list .work-score:first-of-type { margin-top:10px; }
-    .teacher-work-list .work-score strong { white-space:nowrap; }
     [hidden] { display:none !important; }
     @media (max-width:560px) {
       main { padding:16px 10px 50px; }
@@ -167,17 +161,15 @@
       </div>
       <div id="reportPanel" class="card">
         <h2>Сформировать отчёт</h2>
+        <label id="reportCourseLabel" for="reportCourse" hidden>Курс
+          <select id="reportCourse"></select>
+        </label>
         <div class="report-choices">
           <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1</button>
           <button id="openCumulative" class="report-choice cumulative" type="button" aria-pressed="false">Отчёт №2</button>
         </div>
         <p id="reportStatus" class="muted" role="status"></p>
         <div id="reportViews" hidden>
-          <section id="teacherWork" class="report-section" hidden>
-            <h3>Работы преподавателей</h3>
-            <p id="teacherWorkMeta" class="report-meta"></p>
-            <div id="teacherWorkList" class="teacher-work-list"></div>
-          </section>
           <section id="weeklyReport" class="report-section">
             <h3 id="weeklyTitle">Отчёт за одну неделю</h3>
             <div class="week-range">
@@ -335,6 +327,13 @@
       for(const subject of subjects) option($('subject'),subject,names[subject]||subject);
       updateLessons();
     }
+    function updateReportCourse() {
+      const courses={fiqh:[1,2],akhlaq:[1,2,3,4],aqida:[2,3]};
+      const choices=$('group').value==='Преподаватели' ? courses[$('subject').value] : null;
+      $('reportCourseLabel').hidden=!choices;
+      $('reportCourse').replaceChildren();
+      for(const course of choices||[])option($('reportCourse'),String(course),`${course} курс`);
+    }
     function clearResults(message) {
       resultRequest++;
       nextOffset=null;
@@ -359,6 +358,7 @@
     async function updateLessons() {
       const requestId=++lessonRequest;
       const group=$('group').value,subject=$('subject').value;
+      updateReportCourse();
       const pending=subject==='tafsirSurahs';
       const tafsir=isTafsir(subject);
       $('subjectNotice').hidden=!pending;
@@ -374,7 +374,8 @@
       clearReport();
       if(!group||!subject||pending)return;
       try {
-        const data=await request({action:'lessons',group,subject});
+        const data=await request({action:'lessons',group,subject,
+          course:$('reportCourseLabel').hidden?undefined:Number($('reportCourse').value)});
         if(requestId!==lessonRequest)return;
         $('lesson').replaceChildren();
         option($('lesson'),'','Выберите урок');
@@ -383,9 +384,11 @@
           ? tafsirOrder(a,b)
           : Number(a.lesson_key)-Number(b.lesson_key));
         for(const lesson of lessons){
+          const number=Number(lesson.number)||Number(lesson.lesson_key);
+          const stored=Number(lesson.lesson_key);
           const label=isTafsir(subject)
             ? tafsirLessonLabel(lesson)
-            : `${lesson.lesson_key} нче дәрес${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
+            : `${number} нче дәрес${stored&&stored!==number?` (№${stored})`:''}${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
           option($('lesson'),lesson.lesson_key,label);
         }
         if(!lessons.length)$('status').textContent='По этому предмету пока нет сданных работ.';
@@ -505,23 +508,25 @@
       }
       table.append(tbody);wrap.append(table);return wrap;
     }
+    const lessonNumber=(lesson,index)=>{
+      const local=Number(lesson.number)||index+1;
+      const stored=Number(lesson.lesson_key);
+      return stored&&stored!==local?`${local} (№${stored})`:String(local);
+    };
     const reportLabel=(lesson,index)=>isTafsir(reportData.subject)
       ? (surahNumber(lesson.lesson_key)?tafsirLessonLabel(lesson):`${index+1}. ${lesson.lesson_title}`)
-      : `${lesson.lesson_key}-я неделя — ${lesson.lesson_title}`;
+      : `${Number(lesson.number)||index+1}-й урок${Number(lesson.lesson_key)!==(Number(lesson.number)||index+1)?` (№${lesson.lesson_key})`:''} — ${lesson.lesson_title}`;
     function fillReportChoices() {
       const lessons=reportData.lessons;
       if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
-      const completed=new Set((reportData.best||[]).map(item=>item.lesson_key));
-      const firstCompleted=lessons.findIndex(lesson=>completed.has(lesson.lesson_key));
-      const first=firstCompleted<0?0:firstCompleted;
-      const last=isTafsir(reportData.subject)?first:Math.min(first+7,lessons.length-1);
+      const fallback=lessons[isTafsir(reportData.subject)?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
       for(const id of ['reportLesson','weekFrom','weekTo']){
         $(id).replaceChildren();
         lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
       }
-      $('reportLesson').value=lessons[first]?.lesson_key||'';
-      $('weekFrom').value=lessons[first]?.lesson_key||'';
-      $('weekTo').value=lessons[last]?.lesson_key||'';
+      $('reportLesson').value=fallback;
+      $('weekFrom').value=lessons[0]?.lesson_key||'';
+      $('weekTo').value=lessons[lessons.length-1]?.lesson_key||'';
       const tafsir=isTafsir(reportData.subject);
       $('weeklyTitle').textContent=tafsir?'Отчёт по одному тесту':'Отчёт за одну неделю';
       $('weeklySelectLabel').textContent=tafsir?'Выберите тест':'Выберите неделю';
@@ -529,31 +534,6 @@
         ? (label.parentElement.htmlFor==='weekFrom'?'С суры':'По суру')
         : (label.parentElement.htmlFor==='weekFrom'?'С недели':'По неделю');
       reportPage=0;
-    }
-    function renderTeacherWork(roster,lessons,best) {
-      const panel=$('teacherWork'),list=$('teacherWorkList');
-      panel.hidden=reportData.group!=='Преподаватели';
-      list.replaceChildren();
-      if(panel.hidden)return;
-      const lessonNames=new Map(lessons.map(lesson=>[lesson.lesson_key,lesson.lesson_title]));
-      const byCode=new Map(roster.map(person=>[person.code,[]]));
-      for(const item of best)if(byCode.has(item.code))byCode.get(item.code).push(item);
-      const withWork=roster.filter(person=>byCode.get(person.code).length);
-      $('teacherWorkMeta').textContent=`${names[reportData.subject]||reportData.subject}: есть работы у ${withWork.length} из ${roster.length} преподавателей. Нажмите на имя, чтобы увидеть уроки и баллы.`;
-      for(const person of [...withWork,...roster.filter(person=>!byCode.get(person.code).length)]){
-        const works=byCode.get(person.code);
-        const details=document.createElement('details');
-        const summary=document.createElement('summary');
-        summary.textContent=`${person.name} · ${works.length?`тестов: ${works.length}`:'работы пока не найдены'}`;
-        details.append(summary);
-        for(const work of works){
-          const row=document.createElement('div');row.className='work-score';
-          const title=document.createElement('span');title.textContent=lessonNames.get(work.lesson_key)||work.lesson_key;
-          const score=document.createElement('strong');score.textContent=`${work.score}/${work.total}`;
-          row.append(title,score);details.append(row);
-        }
-        list.append(details);
-      }
     }
     function formatAttemptDate(value) {
       const date=new Date(value);
@@ -574,7 +554,6 @@
       const stamp=new Date().toLocaleDateString('ru-RU');
       shortLabels=makeShortLabels(roster);
       $('reportViews').hidden=false;
-      renderTeacherWork(roster,lessons,reportData.best);
       $('weeklyReport').hidden=activeReport!=='weekly';
       $('cumulativeReport').hidden=activeReport!=='cumulative';
       const selected=lessons.find(lesson=>lesson.lesson_key===$('reportLesson').value);
@@ -609,13 +588,14 @@
       const range=lessons.slice(from,to+1);
       const pages=Math.max(1,Math.ceil(range.length/4));
       reportPage=Math.min(reportPage,pages-1);
-      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек · ${isTafsir(reportData.subject)?'Суры':'Недели'} ${from+1}–${to+1}`;
+      const course=group==='Преподаватели'&&lessons[0]?.course?` · ${lessons[0].course} курс`:'';
+      $('cumulativeMeta').textContent=`${group} · ${subject}${course} · ${stamp} · ${roster.length} человек · ${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+1}–${to+1}`;
       const tables=$('cumulativeTables');tables.replaceChildren();
       for(let start=0;start<range.length;start+=4){
         const chunk=range.slice(start,start+4);
         const sheet=document.createElement('div');sheet.className=`report-sheet${start/4===reportPage?' current':''}`;
-        const heading=document.createElement('h4');heading.textContent=`${isTafsir(reportData.subject)?'Суры':'Недели'} ${from+start+1}–${from+start+chunk.length}`;sheet.append(heading);
-        sheet.append(reportTable(['№','Ученик',...chunk.map((_,i)=>from+start+i+1)],roster,(row,person)=>{
+        const heading=document.createElement('h4');heading.textContent=`${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+start+1}–${from+start+chunk.length}`;sheet.append(heading);
+        sheet.append(reportTable(['№','Ученик',...chunk.map((lesson,i)=>isTafsir(reportData.subject)?from+start+i+1:lessonNumber(lesson,from+start+i))],roster,(row,person)=>{
           for(const lesson of chunk){
             const result=best.get(`${person.code}|${lesson.lesson_key}`);
             reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
@@ -623,14 +603,14 @@
         },true));
         const legend=document.createElement('p');legend.className='report-key';
         legend.classList.add('print-meta');
-        legend.textContent=chunk.map((lesson,i)=>`${from+start+i+1} — ${lesson.lesson_title}`).join(' · ');
+        legend.textContent=chunk.map((lesson,i)=>`${isTafsir(reportData.subject)?from+start+i+1:lessonNumber(lesson,from+start+i)} — ${lesson.lesson_title}`).join(' · ');
         sheet.append(legend);tables.append(sheet);
       }
       $('weekPager').hidden=pages<=1;
       $('weekPrev').disabled=reportPage===0;
       $('weekNext').disabled=reportPage>=pages-1;
       const pageStart=from+reportPage*4+1;
-      $('weekPageLabel').textContent=`${isTafsir(reportData.subject)?'Суры':'Недели'} ${pageStart}–${Math.min(to+1,pageStart+3)} из ${from+1}–${to+1}`;
+      $('weekPageLabel').textContent=`${isTafsir(reportData.subject)?'Суры':'Уроки'} ${pageStart}–${Math.min(to+1,pageStart+3)} из ${from+1}–${to+1}`;
       $('unlinkedReport').hidden=!unlinked.length;
       $('unlinkedTable').replaceChildren();
       if(unlinked.length){
@@ -653,7 +633,8 @@
       $('reportViews').hidden=true;
       $('reportStatus').textContent='Составляю отчёт…';
       try {
-        const data=await request({action:'report',group,subject});
+        const data=await request({action:'report',group,subject,
+          course:$('reportCourseLabel').hidden?undefined:Number($('reportCourse').value)});
         if(requestId!==reportRequest)return;
         reportData=data;fillReportChoices();renderReport();
       } catch(error) {
@@ -667,6 +648,9 @@
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
     $('openWeekly').addEventListener('click',()=>buildReport('weekly'));
     $('openCumulative').addEventListener('click',()=>{if(!isTafsir($('subject').value))buildReport('cumulative');});
+    $('reportCourse').addEventListener('change',()=>{
+      const kind=activeReport;updateLessons();if(kind)buildReport(kind);
+    });
     $('reportLesson').addEventListener('change',renderReport);
     $('weekFrom').addEventListener('change',()=>{
       if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
