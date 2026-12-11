@@ -161,9 +161,6 @@
       </div>
       <div id="reportPanel" class="card">
         <h2>Сформировать отчёт</h2>
-        <label id="reportCourseLabel" for="reportCourse" hidden>Курс
-          <select id="reportCourse"></select>
-        </label>
         <div class="report-choices">
           <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1</button>
           <button id="openCumulative" class="report-choice cumulative" type="button" aria-pressed="false">Отчёт №2</button>
@@ -171,23 +168,23 @@
         <p id="reportStatus" class="muted" role="status"></p>
         <div id="reportViews" hidden>
           <section id="weeklyReport" class="report-section">
-            <h3 id="weeklyTitle">Отчёт за одну неделю</h3>
+            <h3 id="weeklyTitle">Отчёт по одному уроку</h3>
             <div class="week-range">
-              <label for="reportLesson"><span id="weeklySelectLabel">Выберите неделю</span>
+              <label for="reportLesson"><span id="weeklySelectLabel">Выберите урок</span>
                 <select id="reportLesson"></select>
               </label>
             </div>
             <p id="weeklyMeta" class="report-meta print-meta"></p>
             <div id="weeklyTable"></div>
             <p id="weeklyLegacy" class="report-caution" hidden></p>
-            <div class="actions"><button id="printWeekly" class="secondary" type="button">Распечатать отчёт за неделю</button></div>
+            <div class="actions"><button id="printWeekly" class="secondary" type="button">Распечатать отчёт по уроку</button></div>
           </section>
           <section id="cumulativeReport" class="report-section">
             <h3>Накопительный отчёт</h3>
             <p id="cumulativeMeta" class="report-meta print-meta"></p>
             <div class="week-range">
-              <label for="weekFrom"><span class="rangeLabel">С недели</span><select id="weekFrom"></select></label>
-              <label for="weekTo"><span class="rangeLabel">По неделю</span><select id="weekTo"></select></label>
+              <label for="weekFrom"><span class="rangeLabel">С урока</span><select id="weekFrom"></select></label>
+              <label for="weekTo"><span class="rangeLabel">По урок</span><select id="weekTo"></select></label>
             </div>
             <div class="pager" id="weekPager"><button id="weekPrev" class="secondary" type="button">← Раньше</button><span id="weekPageLabel"></span><button id="weekNext" class="secondary" type="button">Дальше →</button></div>
             <div id="cumulativeTables"></div>
@@ -210,6 +207,15 @@
   <script>
     const endpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/teacher-journal-access';
     const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tafsir30:'Тәфсир — 30 нчы җүз',tafsir29:'Тәфсир — 29 нчы җүз',tafsirSurahs:'Тәфсир — Ясин, Рахман, Вакыйга',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
+    const subjectCourses={fiqh:[1,2],akhlaq:[1,2,3,4],aqida:[2,3]};
+    const courseWords={1:'первый',2:'второй',3:'третий',4:'четвёртый'};
+    const selectedSubject=(value)=>{
+      const match=/^([a-zA-Z0-9]+)@(\d)$/.exec(String(value||''));
+      return match?{subject:match[1],course:Number(match[2])}:{subject:value,course:0};
+    };
+    const courseFromGroup=(group)=>Number(/^([1-4]) курс(?:\s|$)/.exec(group)?.[1]
+      ||/— ([1-4]) курс(?:,|$)/.exec(group)?.[1]
+      ||(/^Онлайн 1 курс(?:\s|$)/.test(group)?1:0));
     const isTafsir=(subject)=>['tafsir','tafsir30','tafsir29'].includes(subject);
     const surah29Ranges=[[1,1,77],[2,4,76],[5,6,75],[7,10,67],[11,14,68],[15,18,69],[19,21,70],[22,24,71],[25,28,72],[29,31,73],[32,34,74]];
     const surahNumber=(key)=>{
@@ -244,7 +250,10 @@
     let reportPage = 0;
     const $ = (id) => document.getElementById(id);
     async function request(payload) {
-      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,code})});
+      const selection=selectedSubject(payload.subject);
+      const body={...payload,code};
+      if(selection.course){body.subject=selection.subject;body.course=selection.course;}
+      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Не удалось открыть журнал');
       return data;
@@ -324,15 +333,15 @@
       const subjects=[...new Set(grants.filter(g=>g.group===group).map(g=>g.subject))]
         .filter(subject=>subject!=='tafsir'||!grants.some(g=>g.group===group&&g.subject==='tafsir30'));
       $('subject').replaceChildren();
-      for(const subject of subjects) option($('subject'),subject,names[subject]||subject);
+      for(const subject of subjects){
+        const available=subjectCourses[subject];
+        if(!available){option($('subject'),subject,names[subject]||subject);continue;}
+        const groupCourse=courseFromGroup(group);
+        const ownCourse=groupCourse?available.filter(course=>course<=groupCourse).at(-1):0;
+        const shown=ownCourse?[ownCourse]:available;
+        for(const course of shown)option($('subject'),`${subject}@${course}`,`${names[subject]} — ${courseWords[course]} курс`);
+      }
       updateLessons();
-    }
-    function updateReportCourse() {
-      const courses={fiqh:[1,2],akhlaq:[1,2,3,4],aqida:[2,3]};
-      const choices=$('group').value==='Преподаватели' ? courses[$('subject').value] : null;
-      $('reportCourseLabel').hidden=!choices;
-      $('reportCourse').replaceChildren();
-      for(const course of choices||[])option($('reportCourse'),String(course),`${course} курс`);
     }
     function clearResults(message) {
       resultRequest++;
@@ -358,7 +367,6 @@
     async function updateLessons() {
       const requestId=++lessonRequest;
       const group=$('group').value,subject=$('subject').value;
-      updateReportCourse();
       const pending=subject==='tafsirSurahs';
       const tafsir=isTafsir(subject);
       $('subjectNotice').hidden=!pending;
@@ -374,8 +382,7 @@
       clearReport();
       if(!group||!subject||pending)return;
       try {
-        const data=await request({action:'lessons',group,subject,
-          course:$('reportCourseLabel').hidden?undefined:Number($('reportCourse').value)});
+        const data=await request({action:'lessons',group,subject});
         if(requestId!==lessonRequest)return;
         $('lesson').replaceChildren();
         option($('lesson'),'','Выберите урок');
@@ -385,10 +392,9 @@
           : Number(a.lesson_key)-Number(b.lesson_key));
         for(const lesson of lessons){
           const number=Number(lesson.number)||Number(lesson.lesson_key);
-          const stored=Number(lesson.lesson_key);
           const label=isTafsir(subject)
             ? tafsirLessonLabel(lesson)
-            : `${number} нче дәрес${stored&&stored!==number?` (№${stored})`:''}${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
+            : `${number} нче дәрес${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
           option($('lesson'),lesson.lesson_key,label);
         }
         if(!lessons.length)$('status').textContent='По этому предмету пока нет сданных работ.';
@@ -508,14 +514,10 @@
       }
       table.append(tbody);wrap.append(table);return wrap;
     }
-    const lessonNumber=(lesson,index)=>{
-      const local=Number(lesson.number)||index+1;
-      const stored=Number(lesson.lesson_key);
-      return stored&&stored!==local?`${local} (№${stored})`:String(local);
-    };
+    const lessonNumber=(lesson,index)=>String(Number(lesson.number)||index+1);
     const reportLabel=(lesson,index)=>isTafsir(reportData.subject)
       ? (surahNumber(lesson.lesson_key)?tafsirLessonLabel(lesson):`${index+1}. ${lesson.lesson_title}`)
-      : `${Number(lesson.number)||index+1}-й урок${Number(lesson.lesson_key)!==(Number(lesson.number)||index+1)?` (№${lesson.lesson_key})`:''} — ${lesson.lesson_title}`;
+      : `${Number(lesson.number)||index+1}-й урок — ${lesson.lesson_title}`;
     function fillReportChoices() {
       const lessons=reportData.lessons;
       if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
@@ -528,11 +530,11 @@
       $('weekFrom').value=lessons[0]?.lesson_key||'';
       $('weekTo').value=lessons[lessons.length-1]?.lesson_key||'';
       const tafsir=isTafsir(reportData.subject);
-      $('weeklyTitle').textContent=tafsir?'Отчёт по одному тесту':'Отчёт за одну неделю';
-      $('weeklySelectLabel').textContent=tafsir?'Выберите тест':'Выберите неделю';
+      $('weeklyTitle').textContent=tafsir?'Отчёт по одному тесту':'Отчёт по одному уроку';
+      $('weeklySelectLabel').textContent=tafsir?'Выберите тест':'Выберите урок';
       for(const label of document.querySelectorAll('.rangeLabel'))label.textContent=tafsir
         ? (label.parentElement.htmlFor==='weekFrom'?'С суры':'По суру')
-        : (label.parentElement.htmlFor==='weekFrom'?'С недели':'По неделю');
+        : (label.parentElement.htmlFor==='weekFrom'?'С урока':'По урок');
       reportPage=0;
     }
     function formatAttemptDate(value) {
@@ -550,7 +552,7 @@
         attempts.get(key).push(item);
       }
       const unlinked=Array.isArray(reportData.unmatchedLegacy)?reportData.unmatchedLegacy:[];
-      const group=reportData.group,subject=names[reportData.subject]||reportData.subject;
+      const group=reportData.group,subject=reportData.displaySubject||names[reportData.subject]||reportData.subject;
       const stamp=new Date().toLocaleDateString('ru-RU');
       shortLabels=makeShortLabels(roster);
       $('reportViews').hidden=false;
@@ -588,8 +590,7 @@
       const range=lessons.slice(from,to+1);
       const pages=Math.max(1,Math.ceil(range.length/4));
       reportPage=Math.min(reportPage,pages-1);
-      const course=group==='Преподаватели'&&lessons[0]?.course?` · ${lessons[0].course} курс`:'';
-      $('cumulativeMeta').textContent=`${group} · ${subject}${course} · ${stamp} · ${roster.length} человек · ${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+1}–${to+1}`;
+      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек · ${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+1}–${to+1}`;
       const tables=$('cumulativeTables');tables.replaceChildren();
       for(let start=0;start<range.length;start+=4){
         const chunk=range.slice(start,start+4);
@@ -633,9 +634,9 @@
       $('reportViews').hidden=true;
       $('reportStatus').textContent='Составляю отчёт…';
       try {
-        const data=await request({action:'report',group,subject,
-          course:$('reportCourseLabel').hidden?undefined:Number($('reportCourse').value)});
+        const data=await request({action:'report',group,subject});
         if(requestId!==reportRequest)return;
+        data.displaySubject=$('subject').selectedOptions[0]?.textContent||'';
         reportData=data;fillReportChoices();renderReport();
       } catch(error) {
         if(requestId===reportRequest)$('reportStatus').textContent=error.message;
@@ -648,9 +649,6 @@
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
     $('openWeekly').addEventListener('click',()=>buildReport('weekly'));
     $('openCumulative').addEventListener('click',()=>{if(!isTafsir($('subject').value))buildReport('cumulative');});
-    $('reportCourse').addEventListener('change',()=>{
-      const kind=activeReport;updateLessons();if(kind)buildReport(kind);
-    });
     $('reportLesson').addEventListener('change',renderReport);
     $('weekFrom').addEventListener('change',()=>{
       if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
