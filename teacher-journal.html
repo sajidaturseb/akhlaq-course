@@ -338,7 +338,7 @@
         if(!available){option($('subject'),subject,names[subject]||subject);continue;}
         const groupCourse=courseFromGroup(group);
         const ownCourse=groupCourse?available.filter(course=>course<=groupCourse).at(-1):0;
-        const shown=ownCourse?[ownCourse]:available;
+        const shown=groupCourse?available.filter(course=>course<=groupCourse):available;
         for(const course of shown)option($('subject'),`${subject}@${course}`,`${names[subject]} — ${courseWords[course]} курс`);
       }
       updateLessons();
