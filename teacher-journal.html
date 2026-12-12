@@ -23,6 +23,9 @@
     button.secondary { background:white; color:var(--green); border:2px solid var(--green); }
     .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:22px; }
     .hint { color:#45645c; margin:8px 0 0; }
+    .teacher-greeting { margin-bottom:6px; }
+    .teacher-role { margin:0 0 20px; color:#285a50; font-weight:700; }
+    .teacher-role span { margin-left:10px; font-weight:600; font-variant-numeric:tabular-nums; }
     .notice { background:#fff5df; border-left:5px solid var(--gold); padding:12px 16px; border-radius:8px; margin-top:18px; }
     .error { color:#a12e28; font-weight:700; min-height:30px; margin:10px 0 0; }
     .results { display:grid; gap:16px; }
@@ -145,7 +148,8 @@
 
     <section id="journalPanel" hidden>
       <div class="card controls">
-        <h2 id="teacherName">Журнал</h2>
+        <h2 id="teacherName" class="teacher-greeting">Журнал</h2>
+        <p class="teacher-role">Мөгаллимә-остаз <span id="journalCode"></span></p>
         <div id="modeSwitch" class="mode-switch" hidden>
           <button id="modeMosque" type="button" aria-pressed="false">Мечеть</button>
           <button id="modeOnline" type="button" aria-pressed="false">Онлайн</button>
@@ -411,7 +415,10 @@
       try {
         const data=await request({action:'login'});
         grants=data.grants;
-        $('teacherName').textContent=data.teacher;
+        const nameParts=String(data.teacher||'').trim().split(/\s+/);
+        const shortName=nameParts.length>=2?`${nameParts[1]} ${nameParts[0]}`:String(data.teacher||'');
+        $('teacherName').textContent=`Ассаляму алейкум, ${shortName}!`;
+        $('journalCode').textContent=`Код журнала: ${code}`;
         buildGroupPicker();
         updateSubjects(); $('loginPanel').hidden=true; $('journalPanel').hidden=false; $('code').value='';
       } catch(error) { code=''; $('loginError').textContent=error.message; }
