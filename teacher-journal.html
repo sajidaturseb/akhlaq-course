@@ -719,6 +719,7 @@
           if(data.subject===subjects[0])personReportCache.set(`${group}|${subjects[0]}`,data);
         }
         fillPersonPicker();
+        if($('personPicker').value){await loadPersonResults();return;}
         $('reportStatus').textContent=personRoster.length
           ? `Выберите человека из списка (${personRoster.length}).`
           : 'В этой группе пока нет списка людей.';
