@@ -210,7 +210,7 @@
   </main>
   <script>
     const endpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/teacher-journal-access';
-    const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tafsir30:'Тәфсир — 30 нчы җүз',tafsir29:'Тәфсир — 29 нчы җүз',tafsirSurahs:'Тәфсир — Ясин, Рахман, Вакыйга',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
+    const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tafsir30:'Тәфсир — 30 нчы җүз',tafsir29:'Тәфсир — 29 нчы җүз',tafsirSurahs:'Тәфсир — Ән Нәбә, Мүлк, Рахман, Ясин',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
     const subjectCourses={fiqh:[1,2],akhlaq:[1,2,3,4],aqida:[2,3]};
     const courseWords={1:'первый',2:'второй',3:'третий',4:'четвёртый'};
     const selectedSubject=(value)=>{
@@ -371,29 +371,28 @@
     async function updateLessons() {
       const requestId=++lessonRequest;
       const group=$('group').value,subject=$('subject').value;
-      const pending=subject==='tafsirSurahs';
       const tafsir=isTafsir(subject);
-      $('subjectNotice').hidden=!pending;
-      $('subjectNotice').textContent=pending?'Тесты по сурам Ясин, Рахман и Вакыйга готовятся.':'';
-      $('reportPanel').hidden=pending;
+      $('subjectNotice').hidden=true;
+      $('subjectNotice').textContent='';
+      $('reportPanel').hidden=false;
       $('reportPanel').classList.toggle('single-report',tafsir);
-      $('resultsCard').hidden=pending;
+      $('resultsCard').hidden=false;
       $('openCumulative').hidden=tafsir;
       $('openWeekly').textContent=tafsir?'Отчёт по одному тесту':'Отчёт №1';
       $('lesson').replaceChildren();
-      option($('lesson'),'',pending?'Тесты готовятся':'Загрузка уроков…');
+      option($('lesson'),'','Загрузка уроков…');
       clearResults('Выберите урок, чтобы увидеть результаты.');
       clearReport();
-      if(!group||!subject||pending)return;
+      if(!group||!subject)return;
       try {
         const data=await request({action:'lessons',group,subject});
         if(requestId!==lessonRequest)return;
         $('lesson').replaceChildren();
         option($('lesson'),'','Выберите урок');
         const lessons=Array.isArray(data.lessons)?data.lessons:[];
-        lessons.sort((a,b)=>isTafsir(subject)
-          ? tafsirOrder(a,b)
-          : Number(a.lesson_key)-Number(b.lesson_key));
+        lessons.sort((a,b)=>subject==='tafsirSurahs'
+          ? Number(a.number)-Number(b.number)
+          : isTafsir(subject) ? tafsirOrder(a,b) : Number(a.lesson_key)-Number(b.lesson_key));
         for(const lesson of lessons){
           const number=Number(lesson.number)||Number(lesson.lesson_key);
           const label=isTafsir(subject)
@@ -528,7 +527,7 @@
     function fillReportChoices() {
       const lessons=reportData.lessons;
       if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
-      const fallback=lessons[isTafsir(reportData.subject)?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
+      const fallback=lessons[isTafsir(reportData.subject)||reportData.subject==='tafsirSurahs'?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
       for(const id of ['reportLesson','weekFrom','weekTo']){
         $(id).replaceChildren();
         lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
