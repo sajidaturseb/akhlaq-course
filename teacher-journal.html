@@ -96,6 +96,15 @@
     .report-caution { background:#fff5df; border-left:4px solid var(--gold); padding:10px 14px; margin:14px 0; font-size:16px; }
     .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
     .report-meta { color:#45645c; margin:4px 0; }
+    .person-summary { background:#e7f4ee; border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin:18px 0; }
+    .person-summary strong { display:block; font-size:24px; }
+    .person-subject { border:1px solid var(--line); border-radius:16px; padding:18px; margin:18px 0; background:#fff; }
+    .person-subject h4 { font-family:Georgia,serif; font-size:24px; margin:0 0 6px; }
+    .person-subject p { margin:0 0 12px; color:#45645c; }
+    .person-entry { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid #dce9e3; }
+    .person-entry span { min-width:90px; text-align:right; font-variant-numeric:tabular-nums; }
+    .person-entry time { display:block; font-size:14px; color:#526c64; }
+    @media (max-width:560px) { .person-entry { display:block; } .person-entry span { display:block; text-align:left; margin-top:4px; } }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
     [hidden] { display:none !important; }
@@ -127,7 +136,9 @@
       .report-sheet:last-child { break-after:auto; }
       .report-key { font-size:10px; }
       .report-meta { font-size:11px; }
-      body[data-print-mode="cumulative"] #weeklyReport,body[data-print-mode="weekly"] #cumulativeReport { display:none !important; }
+      body[data-print-mode="cumulative"] #weeklyReport,body[data-print-mode="cumulative"] #personReport,body[data-print-mode="person"] #weeklyReport,body[data-print-mode="person"] #cumulativeReport { display:none !important; }
+      body[data-print-mode="person"] #personSearch,body[data-print-mode="person"] #personPicker,body[data-print-mode="person"] #personReport label { display:none !important; }
+      .person-subject { break-inside:avoid; }
     }
   </style>
 </head>
@@ -166,11 +177,21 @@
       <div id="reportPanel" class="card">
         <h2>Сформировать отчёт</h2>
         <div class="report-choices">
-          <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1</button>
+          <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1 · по человеку</button>
           <button id="openCumulative" class="report-choice cumulative" type="button" aria-pressed="false">Отчёт №2</button>
         </div>
         <p id="reportStatus" class="muted" role="status"></p>
         <div id="reportViews" hidden>
+          <section id="personReport" class="report-section" hidden>
+            <h3>Все результаты одного человека</h3>
+            <p class="hint">Выберите человека: здесь собраны его работы по всем доступным предметам этой группы.</p>
+            <label for="personSearch">Найти по имени или коду</label>
+            <input id="personSearch" type="search" placeholder="Начните вводить имя или код">
+            <label for="personPicker">Преподаватель или ученик</label>
+            <select id="personPicker"><option value="">Выберите человека</option></select>
+            <div id="personResults"></div>
+            <div class="actions"><button id="printPerson" class="secondary" type="button" hidden>Распечатать отчёт по человеку</button></div>
+          </section>
           <section id="weeklyReport" class="report-section">
             <h3 id="weeklyTitle">Отчёт по одному уроку</h3>
             <div class="week-range">
@@ -252,6 +273,9 @@
     let reportData = null;
     let activeReport = null;
     let reportPage = 0;
+    let personRoster = [];
+    let personRequest = 0;
+    const personReportCache = new Map();
     const $ = (id) => document.getElementById(id);
     async function request(payload) {
       const selection=selectedSubject(payload.subject);
@@ -357,6 +381,15 @@
     }
     function clearReport() {
       reportRequest++;
+      personRequest++;
+      personRoster=[];
+      personReportCache.clear();
+      $('personSearch').value='';
+      $('personPicker').replaceChildren();
+      option($('personPicker'),'','Выберите человека');
+      $('personResults').replaceChildren();
+      $('personReport').hidden=true;
+      $('printPerson').hidden=true;
       reportData=null;
       activeReport=null;
       $('openWeekly').setAttribute('aria-pressed','false');
@@ -378,7 +411,7 @@
       $('reportPanel').classList.remove('single-report');
       $('resultsCard').hidden=false;
       $('openCumulative').hidden=false;
-      $('openWeekly').textContent='Отчёт №1';
+      $('openWeekly').textContent='Отчёт №1 · по человеку';
       $('lesson').replaceChildren();
       option($('lesson'),'','Загрузка уроков…');
       clearResults('Выберите урок, чтобы увидеть результаты.');
@@ -579,6 +612,7 @@
       shortLabels=makeShortLabels(roster);
       $('reportViews').hidden=false;
       $('weeklyReport').hidden=activeReport!=='weekly';
+      $('personReport').hidden=true;
       $('cumulativeReport').hidden=activeReport!=='cumulative';
       const selected=lessons.find(lesson=>lesson.lesson_key===$('reportLesson').value);
       $('weeklyTable').replaceChildren();
@@ -645,7 +679,131 @@
       }
       $('reportStatus').textContent='';
     }
+    function personSubjects(group) {
+      const subjects=[...new Set(grants.filter(grant=>grant.group===group).map(grant=>grant.subject))];
+      return subjects.filter(subject=>names[subject]&&subject!=='vagaz'
+        &&(subject!=='tafsir'||!subjects.includes('tafsir30')));
+    }
+    function fillPersonPicker() {
+      const chosen=$('personPicker').value;
+      const search=$('personSearch').value.trim().toLocaleLowerCase('ru');
+      $('personPicker').replaceChildren();
+      option($('personPicker'),'','Выберите человека');
+      for(const person of personRoster)if(!search||`${person.name} ${person.code}`.toLocaleLowerCase('ru').includes(search))
+        option($('personPicker'),person.code,`${person.name} · код ${person.code}`);
+      if([...$('personPicker').options].some(item=>item.value===chosen))$('personPicker').value=chosen;
+    }
+    async function buildPersonReport() {
+      const group=$('group').value;
+      if(!group){$('reportStatus').textContent='Сначала выберите группу.';return;}
+      activeReport='person';
+      const requestId=++reportRequest;
+      personRequest++;
+      $('openWeekly').setAttribute('aria-pressed','true');
+      $('openCumulative').setAttribute('aria-pressed','false');
+      $('reportViews').hidden=false;
+      $('weeklyReport').hidden=true;
+      $('cumulativeReport').hidden=true;
+      $('unlinkedReport').hidden=true;
+      $('personReport').hidden=false;
+      $('personResults').replaceChildren();
+      $('printPerson').hidden=true;
+      $('reportStatus').textContent='Загружаю список людей…';
+      try {
+        if(!personRoster.length){
+          const subjects=personSubjects(group);
+          if(!subjects.length)throw new Error('Для этой группы пока нет предметов с отчётом.');
+          const data=await request({action:'report',group,subject:subjects[0]});
+          if(requestId!==reportRequest||activeReport!=='person')return;
+          personRoster=Array.isArray(data.roster)?data.roster:[];
+          if(data.subject===subjects[0])personReportCache.set(`${group}|${subjects[0]}`,data);
+        }
+        fillPersonPicker();
+        $('reportStatus').textContent=personRoster.length
+          ? `Выберите человека из списка (${personRoster.length}).`
+          : 'В этой группе пока нет списка людей.';
+      } catch(error) {
+        if(requestId===reportRequest)$('reportStatus').textContent=error.message;
+      }
+    }
+    async function loadPersonResults() {
+      const personCode=$('personPicker').value;
+      const person=personRoster.find(item=>item.code===personCode);
+      const requestId=++personRequest;
+      $('personResults').replaceChildren();
+      $('printPerson').hidden=true;
+      if(!person){$('reportStatus').textContent='Выберите человека.';return;}
+      const group=$('group').value;
+      const subjects=personSubjects(group);
+      const results=[];
+      const errors=[];
+      $('reportStatus').textContent='Собираю работы по всем предметам…';
+      for(let start=0;start<subjects.length;start+=3){
+        const batch=subjects.slice(start,start+3);
+        const settled=await Promise.allSettled(batch.map(async subject=>{
+          const key=`${group}|${subject}`;
+          if(!personReportCache.has(key))personReportCache.set(key,await request({action:'report',group,subject}));
+          return personReportCache.get(key);
+        }));
+        if(requestId!==personRequest||activeReport!=='person')return;
+        settled.forEach((result,index)=>result.status==='fulfilled'
+          ? results.push({subject:batch[index],data:result.value})
+          : errors.push(`${names[batch[index]]||batch[index]}: ${result.reason.message||'не загрузилось'}`));
+        $('reportStatus').textContent=`Загружено предметов: ${Math.min(start+3,subjects.length)} из ${subjects.length}…`;
+      }
+      if(requestId!==personRequest||activeReport!=='person')return;
+      renderPersonResults(person,results,errors);
+    }
+    function renderPersonResults(person,results,errors) {
+      const output=$('personResults');
+      output.replaceChildren();
+      let attemptCount=0,lessonCount=0;
+      const groups=[];
+      const empty=[];
+      for(const {subject,data} of results){
+        const attempts=(data.attempts||[]).filter(item=>String(item.code)===String(person.code));
+        if(!attempts.length){empty.push(names[subject]||subject);continue;}
+        const lessons=new Map((data.lessons||[]).map((lesson,index)=>[lesson.lesson_key,{...lesson,index}]));
+        const unique=new Set(attempts.map(item=>item.lesson_key));
+        attemptCount+=attempts.length;lessonCount+=unique.size;
+        attempts.sort((a,b)=>(lessons.get(a.lesson_key)?.index??9999)-(lessons.get(b.lesson_key)?.index??9999)
+          ||String(a.submitted_at).localeCompare(String(b.submitted_at)));
+        groups.push({subject,attempts,lessons,unique});
+      }
+      const summary=document.createElement('div');summary.className='person-summary';
+      const title=document.createElement('strong');title.textContent=person.name;summary.append(title);
+      const info=document.createElement('div');
+      info.textContent=`${$('group').value} · Код ${person.code} · Предметов с работами: ${groups.length} · Тестов: ${lessonCount} · Всего попыток: ${attemptCount}`;
+      summary.append(info);output.append(summary);
+      for(const {subject,attempts,lessons,unique} of groups){
+        const section=document.createElement('section');section.className='person-subject';
+        const title=document.createElement('h4');title.textContent=names[subject]||subject;section.append(title);
+        const count=document.createElement('p');count.textContent=`Тестов: ${unique.size} · Попыток: ${attempts.length}`;section.append(count);
+        for(const attempt of attempts){
+          const row=document.createElement('div');row.className='person-entry';
+          const lesson=document.createElement('div');
+          lesson.textContent=lessons.get(attempt.lesson_key)?.lesson_title||`Урок ${attempt.lesson_key}`;
+          const score=document.createElement('span');
+          const mark=document.createElement('strong');mark.textContent=`${attempt.score}/${attempt.total}`;score.append(mark);
+          const time=document.createElement('time');time.textContent=attempt.submitted_at?new Date(attempt.submitted_at).toLocaleString('ru-RU'):'';score.append(time);
+          row.append(lesson,score);section.append(row);
+        }
+        output.append(section);
+      }
+      if(!groups.length){
+        const none=document.createElement('p');none.className='report-alert';none.textContent='Под этим кодом результатов в выбранной группе пока нет.';output.append(none);
+      }
+      if(empty.length){
+        const none=document.createElement('p');none.className='hint';none.textContent=`Без результатов: ${empty.join(', ')}.`;output.append(none);
+      }
+      $('printPerson').hidden=Boolean(errors.length);
+      $('reportStatus').textContent=errors.length
+        ? `Отчёт неполный: ${errors.join('; ')}`
+        : `Готово: ${person.name} · ${attemptCount} попыток по ${lessonCount} тестам.`;
+    }
     async function buildReport(kind) {
+      personRequest++;
+      $('personReport').hidden=true;
       const group=$('group').value,subject=$('subject').value;
       if(!group||!subject){$('reportStatus').textContent='Сначала выберите группу и предмет.';return;}
       activeReport=kind;
@@ -669,7 +827,7 @@
       window.print();
     }
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
-    $('openWeekly').addEventListener('click',()=>buildReport('weekly'));
+    $('openWeekly').addEventListener('click',buildPersonReport);
     $('openCumulative').addEventListener('click',()=>buildReport('cumulative'));
     $('reportLesson').addEventListener('change',renderReport);
     $('weekFrom').addEventListener('change',()=>{
@@ -683,6 +841,9 @@
     $('weekPrev').addEventListener('click',()=>{reportPage=Math.max(0,reportPage-1);renderReport();});
     $('weekNext').addEventListener('click',()=>{reportPage++;renderReport();});
     $('printWeekly').addEventListener('click',()=>printReport('weekly'));
+    $('printPerson').addEventListener('click',()=>printReport('person'));
+    $('personSearch').addEventListener('input',fillPersonPicker);
+    $('personPicker').addEventListener('change',loadPersonResults);
     $('printCumulative').addEventListener('click',()=>printReport('cumulative'));
   </script>
 </body>
