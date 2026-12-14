@@ -56,7 +56,7 @@
     .weekly-table th:first-child,.matrix-table th:first-child { width:34px; }
     .weekly-table th:nth-child(2) { width:45%; }
     .matrix-table th:nth-child(2) { width:38%; }
-    .weekly-table td,.matrix-table td { overflow-wrap:anywhere; }
+    .weekly-table td,.matrix-table td,.matrix-table th { overflow-wrap:anywhere; }
     .identity-name { display:block; font-weight:400; line-height:1.25; }
     .identity-code { display:block; font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px; }
     .attempt-list { display:grid; gap:3px; text-align:left; }
@@ -375,10 +375,10 @@
       $('subjectNotice').hidden=true;
       $('subjectNotice').textContent='';
       $('reportPanel').hidden=false;
-      $('reportPanel').classList.toggle('single-report',tafsir);
+      $('reportPanel').classList.remove('single-report');
       $('resultsCard').hidden=false;
-      $('openCumulative').hidden=tafsir;
-      $('openWeekly').textContent=tafsir?'Отчёт по одному тесту':'Отчёт №1';
+      $('openCumulative').hidden=false;
+      $('openWeekly').textContent='Отчёт №1';
       $('lesson').replaceChildren();
       option($('lesson'),'','Загрузка уроков…');
       clearResults('Выберите урок, чтобы увидеть результаты.');
@@ -521,9 +521,17 @@
       table.append(tbody);wrap.append(table);return wrap;
     }
     const lessonNumber=(lesson,index)=>String(Number(lesson.number)||index+1);
+    function tafsirShortColumnLabel(lesson) {
+      const title=String(lesson.lesson_title||'').replace(/^\d+\s*нчы\s*җүз\s*·\s*/,'');
+      const match=/^(.*?)\s+сүрәсе(?:\s*·\s*(\d+)\s*нче\s*өлеш)?$/.exec(title);
+      if(!match)return title;
+      const name=match[1].replace(/^(Әл|Ән|Әш|Әт|Әр|Әд)[ -]/,'');
+      return name+(match[2]?' '+match[2]:'');
+    }
     function cumulativeColumnLabel(lesson,index) {
       const number=Number(lesson.number)||index+1;
-      if(reportData.subject!=='tafsirSurahs')return isTafsir(reportData.subject)?index+1:lessonNumber(lesson,index);
+      if(isTafsir(reportData.subject))return tafsirShortColumnLabel(lesson);
+      if(reportData.subject!=='tafsirSurahs')return lessonNumber(lesson,index);
       if(number===1)return 'Наба';
       if(number<=5)return `Мульк ${number-1}`;
       if(number<=11)return `Рахман ${number-5}`;
@@ -618,7 +626,7 @@
         },true));
         const legend=document.createElement('p');legend.className='report-key';
         legend.classList.add('print-meta');
-        legend.textContent=chunk.map((lesson,i)=>`${isTafsir(reportData.subject)?from+start+i+1:lessonNumber(lesson,from+start+i)} — ${lesson.lesson_title}`).join(' · ');
+        legend.textContent=chunk.map((lesson,i)=>`${cumulativeColumnLabel(lesson,from+start+i)} — ${lesson.lesson_title}`).join(' · ');
         sheet.append(legend);tables.append(sheet);
       }
       $('weekPager').hidden=pages<=1;
@@ -662,7 +670,7 @@
     }
     window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
     $('openWeekly').addEventListener('click',()=>buildReport('weekly'));
-    $('openCumulative').addEventListener('click',()=>{if(!isTafsir($('subject').value))buildReport('cumulative');});
+    $('openCumulative').addEventListener('click',()=>buildReport('cumulative'));
     $('reportLesson').addEventListener('change',renderReport);
     $('weekFrom').addEventListener('change',()=>{
       if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
