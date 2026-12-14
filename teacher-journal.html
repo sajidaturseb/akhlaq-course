@@ -521,6 +521,14 @@
       table.append(tbody);wrap.append(table);return wrap;
     }
     const lessonNumber=(lesson,index)=>String(Number(lesson.number)||index+1);
+    function cumulativeColumnLabel(lesson,index) {
+      const number=Number(lesson.number)||index+1;
+      if(reportData.subject!=='tafsirSurahs')return isTafsir(reportData.subject)?index+1:lessonNumber(lesson,index);
+      if(number===1)return 'Наба';
+      if(number<=5)return `Мульк ${number-1}`;
+      if(number<=11)return `Рахман ${number-5}`;
+      return `Ясин ${number-11}`;
+    }
     const reportLabel=(lesson,index)=>isTafsir(reportData.subject)
       ? (surahNumber(lesson.lesson_key)?tafsirLessonLabel(lesson):`${index+1}. ${lesson.lesson_title}`)
       : `${Number(lesson.number)||index+1}-й урок — ${lesson.lesson_title}`;
@@ -602,7 +610,7 @@
         const chunk=range.slice(start,start+4);
         const sheet=document.createElement('div');sheet.className=`report-sheet${start/4===reportPage?' current':''}`;
         const heading=document.createElement('h4');heading.textContent=`${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+start+1}–${from+start+chunk.length}`;sheet.append(heading);
-        sheet.append(reportTable(['№','Ученик',...chunk.map((lesson,i)=>isTafsir(reportData.subject)?from+start+i+1:lessonNumber(lesson,from+start+i))],roster,(row,person)=>{
+        sheet.append(reportTable(['№','Ученик',...chunk.map((lesson,i)=>cumulativeColumnLabel(lesson,from+start+i))],roster,(row,person)=>{
           for(const lesson of chunk){
             const result=best.get(`${person.code}|${lesson.lesson_key}`);
             reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
