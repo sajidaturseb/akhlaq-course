@@ -269,10 +269,9 @@
       return number?`${number}. ${lesson.lesson_title}`:lesson.lesson_title||lesson.lesson_key;
     };
     const tafsirOrder=(a,b)=>{
-      const idA=Number(/^registry-(\d{5})$/.exec(String(a.lesson_key))?.[1]);
-      const idB=Number(/^registry-(\d{5})$/.exec(String(b.lesson_key))?.[1]);
-      return idA&&idB
-        ? idA-idB
+      const numberA=surahNumber(a.lesson_key),numberB=surahNumber(b.lesson_key);
+      return numberA&&numberB
+        ? numberB-numberA||Number(a.lesson_key.replace('registry-',''))-Number(b.lesson_key.replace('registry-',''))
         : String(a.lesson_title).localeCompare(String(b.lesson_title),'tt');
     };
     let code = '';
