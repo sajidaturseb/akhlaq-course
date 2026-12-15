@@ -98,13 +98,22 @@
     .report-meta { color:#45645c; margin:4px 0; }
     .person-summary { background:#e7f4ee; border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin:18px 0; }
     .person-summary strong { display:block; font-size:24px; }
-    .person-subject { border:1px solid var(--line); border-radius:16px; padding:18px; margin:18px 0; background:#fff; }
-    .person-subject h4 { font-family:Georgia,serif; font-size:24px; margin:0 0 6px; }
-    .person-subject p { margin:0 0 12px; color:#45645c; }
-    .person-entry { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid #dce9e3; }
-    .person-entry span { min-width:90px; text-align:right; font-variant-numeric:tabular-nums; }
-    .person-entry time { display:block; font-size:14px; color:#526c64; }
-    @media (max-width:560px) { .person-entry { display:block; } .person-entry span { display:block; text-align:left; margin-top:4px; } }
+    .person-chips,.person-pages { display:flex; flex-wrap:wrap; gap:9px; margin:18px 0 14px; }
+    .person-chips button,.person-pages button { padding:8px 14px; border:1px solid #b4d6c8; border-radius:999px; background:#fff; color:#174b44; font-weight:800; font-size:15px; cursor:pointer; }
+    .person-pages button[aria-current="page"] { background:#0c6b60; border-color:#0c6b60; color:#fff; }
+    .person-results-grid { max-width:100%; overflow-x:auto; border:1px solid #cbded1; border-radius:16px; background:#fff; }
+    .person-results-grid table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .person-results-grid th,.person-results-grid td { padding:11px 7px; border-right:1px solid #e1eae3; border-bottom:1px solid #e1eae3; text-align:center; font-size:1rem; line-height:1.25; overflow-wrap:anywhere; }
+    .person-results-grid th:last-child,.person-results-grid td:last-child { border-right:0; }
+    .person-results-grid thead th { position:sticky; top:0; background:#16685e; color:#fff; font-weight:800; }
+    .person-results-grid tbody th { width:62px; background:#f4f3e9; color:#564c35; font-weight:800; }
+    .person-results-grid tbody td.done { background:#e2f3e9; color:#124c3d; font-weight:800; }
+    .person-results-grid tbody td.pending { color:#8fa49b; }
+    .person-results-grid tbody td.unavailable { background:#fafbf8; color:#c6d1c9; }
+    .person-results-grid thead th.lesson-repeat { width:52px; background:#0f5a52; }
+    .person-results-grid tbody th.lesson-repeat { width:52px; background:#edf4e9; color:#315044; }
+    .person-results-grid tr:last-child th,.person-results-grid tr:last-child td { border-bottom:0; }
+    @media (max-width:560px) { .person-results-grid th,.person-results-grid td { padding:11px 4px; font-size:.93rem; } .person-results-grid tbody th { width:48px; } .person-results-grid .lesson-repeat { width:42px; } }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
     [hidden] { display:none !important; }
@@ -138,7 +147,10 @@
       .report-meta { font-size:11px; }
       body[data-print-mode="cumulative"] #weeklyReport,body[data-print-mode="cumulative"] #personReport,body[data-print-mode="person"] #weeklyReport,body[data-print-mode="person"] #cumulativeReport { display:none !important; }
       body[data-print-mode="person"] #personSearch,body[data-print-mode="person"] #personPicker,body[data-print-mode="person"] #personReport label { display:none !important; }
-      .person-subject { break-inside:avoid; }
+      .person-results-grid { overflow:visible; }
+      .person-results-grid table { min-width:0 !important; }
+      .person-results-grid th,.person-results-grid td { font-size:8px; padding:3px; }
+      .person-chips,.person-pages { display:none !important; }
     }
   </style>
 </head>
@@ -758,49 +770,134 @@
     function renderPersonResults(person,results,errors) {
       const output=$('personResults');
       output.replaceChildren();
-      let attemptCount=0,lessonCount=0;
-      const groups=[];
-      const empty=[];
+      const columns=[];
+      let attemptCount=0;
       for(const {subject,data} of results){
         const attempts=(data.attempts||[]).filter(item=>String(item.code)===String(person.code));
-        if(!attempts.length){empty.push(names[subject]||subject);continue;}
-        const lessons=new Map((data.lessons||[]).map((lesson,index)=>[lesson.lesson_key,{...lesson,index}]));
-        const unique=new Set(attempts.map(item=>item.lesson_key));
-        attemptCount+=attempts.length;lessonCount+=unique.size;
-        attempts.sort((a,b)=>(lessons.get(a.lesson_key)?.index??9999)-(lessons.get(b.lesson_key)?.index??9999)
-          ||String(a.submitted_at).localeCompare(String(b.submitted_at)));
-        groups.push({subject,attempts,lessons,unique});
+        attemptCount+=attempts.length;
+        const byCourse=new Map();
+        for(const lesson of data.lessons||[]){
+          const course=subjectCourses[subject]?Number(lesson.course)||courseFromGroup($('group').value)||1:0;
+          if(!byCourse.has(course))byCourse.set(course,[]);
+          byCourse.get(course).push(lesson);
+        }
+        for(const [course,lessons] of byCourse){
+          const latest=new Map();
+          const keys=new Set(lessons.map(item=>String(item.lesson_key)));
+          for(const item of attempts){
+            const key=String(item.lesson_key);
+            if(!keys.has(key))continue;
+            const old=latest.get(key);
+            if(!old||String(item.submitted_at||'')>=String(old.submitted_at||''))latest.set(key,item);
+          }
+          columns.push({
+            title:(names[subject]||subject)+(course?' · '+course+' курс':''),
+            lessons,latest,subject,course
+          });
+        }
       }
+      const lessonCount=columns.reduce((count,column)=>count+column.latest.size,0);
       const summary=document.createElement('div');summary.className='person-summary';
       const title=document.createElement('strong');title.textContent=person.name;summary.append(title);
       const info=document.createElement('div');
-      info.textContent=`${$('group').value} · Код ${person.code} · Предметов с работами: ${groups.length} · Тестов: ${lessonCount} · Всего попыток: ${attemptCount}`;
+      info.textContent=`${$('group').value} · Код ${person.code} · Пройдено тестов: ${lessonCount} · Попыток: ${attemptCount}`;
       summary.append(info);output.append(summary);
-      for(const {subject,attempts,lessons,unique} of groups){
-        const section=document.createElement('section');section.className='person-subject';
-        const title=document.createElement('h4');title.textContent=names[subject]||subject;section.append(title);
-        const count=document.createElement('p');count.textContent=`Тестов: ${unique.size} · Попыток: ${attempts.length}`;section.append(count);
-        for(const attempt of attempts){
-          const row=document.createElement('div');row.className='person-entry';
-          const lesson=document.createElement('div');
-          lesson.textContent=lessons.get(attempt.lesson_key)?.lesson_title||`Урок ${attempt.lesson_key}`;
-          const score=document.createElement('span');
-          const mark=document.createElement('strong');mark.textContent=`${attempt.score}/${attempt.total}`;score.append(mark);
-          const time=document.createElement('time');time.textContent=attempt.submitted_at?new Date(attempt.submitted_at).toLocaleString('ru-RU'):'';score.append(time);
-          row.append(lesson,score);section.append(row);
+      if(errors.length){
+        const caution=document.createElement('p');caution.className='report-alert';
+        caution.textContent='Отчёт загружен не полностью: '+errors.join('; ');
+        output.append(caution);
+      }
+      if(!columns.length){
+        const none=document.createElement('p');none.className='report-alert';
+        none.textContent='По выбранному человеку пока нет доступных предметов.';
+        output.append(none);
+        $('printPerson').hidden=true;
+        $('reportStatus').textContent=errors.length?'Отчёт неполный.':'Нет доступных предметов.';
+        return;
+      }
+      const chips=document.createElement('div');chips.className='person-chips';
+      for(const column of columns){
+        if(!column.latest.size)continue;
+        const button=document.createElement('button');button.type='button';
+        button.textContent=`${column.title} · ${column.latest.size}`;
+        button.addEventListener('click',()=>{
+          const numbers=column.lessons.filter(item=>column.latest.has(String(item.lesson_key)))
+            .map(item=>column.course&&column.subject==='fiqh'&&column.course===2
+              ?Number(item.number)>25?Number(item.number)-25:Number(item.number)
+              :Number(item.number));
+          if(numbers.length)drawPage(Math.floor((Math.min(...numbers)-1)/25));
+          const index=columns.indexOf(column);
+          const heading=grid.querySelectorAll('thead th')[index+1+Math.floor(index/4)];
+          if(heading)grid.scrollLeft=Math.max(0,heading.offsetLeft-grid.clientWidth/3);
+        });
+        chips.append(button);
+      }
+      output.append(chips);
+      const max=Math.max(25,...columns.flatMap(column=>column.lessons.map(item=>
+        column.course&&column.subject==='fiqh'&&column.course===2&&Number(item.number)>25
+          ?Number(item.number)-25:Number(item.number)||0)));
+      const pages=Math.ceil(max/25);
+      const pagination=document.createElement('div');pagination.className='person-pages';
+      output.append(pagination);
+      const grid=document.createElement('div');grid.className='person-results-grid';
+      output.append(grid);
+      function drawPage(page){
+        const selected=Math.max(0,Math.min(page,pages-1));
+        pagination.replaceChildren();
+        if(pages>1)for(let index=0;index<pages;index++){
+          const button=document.createElement('button');button.type='button';
+          button.textContent=`${index*25+1}–${Math.min((index+1)*25,max)}`;
+          if(index===selected)button.setAttribute('aria-current','page');
+          button.addEventListener('click',()=>drawPage(index));
+          pagination.append(button);
         }
-        output.append(section);
+        grid.replaceChildren();
+        const table=document.createElement('table');
+        const repeats=Math.floor((columns.length-1)/4);
+        table.style.minWidth=columns.length>4?`${62+columns.length*108+repeats*52}px`:'100%';
+        const thead=document.createElement('thead'),head=document.createElement('tr');
+        const first=document.createElement('th');first.scope='col';first.textContent='Урок';head.append(first);
+        columns.forEach((column,index)=>{
+          const cell=document.createElement('th');cell.scope='col';cell.textContent=column.title;head.append(cell);
+          if((index+1)%4===0&&index<columns.length-1){
+            const repeat=document.createElement('th');repeat.scope='col';repeat.className='lesson-repeat';
+            repeat.textContent='Урок';head.append(repeat);
+          }
+        });
+        thead.append(head);table.append(thead);
+        const body=document.createElement('tbody');
+        for(let number=selected*25+1;number<=Math.min((selected+1)*25,max);number++){
+          const row=document.createElement('tr');
+          const label=document.createElement('th');label.scope='row';label.textContent=String(number).padStart(2,'0');
+          row.append(label);
+          columns.forEach((column,index)=>{
+            const cell=document.createElement('td');
+            const lesson=column.lessons.find(item=>{
+              const lessonNumber=column.course&&column.subject==='fiqh'&&column.course===2&&Number(item.number)>25
+                ?Number(item.number)-25:Number(item.number);
+              return lessonNumber===number;
+            });
+            const result=lesson?column.latest.get(String(lesson.lesson_key)):null;
+            if(!lesson){cell.className='unavailable';cell.textContent='·';}
+            else if(result){
+              cell.className='done';cell.textContent=`${result.score}/${result.total}`;
+              cell.title=`${lesson.lesson_title||''} · ${String(result.submitted_at||'').slice(0,10)}`;
+            }else{cell.className='pending';cell.textContent='—';cell.title=lesson.lesson_title||'';}
+            row.append(cell);
+            if((index+1)%4===0&&index<columns.length-1){
+              const repeat=document.createElement('th');repeat.scope='row';repeat.className='lesson-repeat';
+              repeat.textContent=String(number).padStart(2,'0');row.append(repeat);
+            }
+          });
+          body.append(row);
+        }
+        table.append(body);grid.append(table);
       }
-      if(!groups.length){
-        const none=document.createElement('p');none.className='report-alert';none.textContent='Под этим кодом результатов в выбранной группе пока нет.';output.append(none);
-      }
-      if(empty.length){
-        const none=document.createElement('p');none.className='hint';none.textContent=`Без результатов: ${empty.join(', ')}.`;output.append(none);
-      }
+      drawPage(0);
       $('printPerson').hidden=Boolean(errors.length);
       $('reportStatus').textContent=errors.length
-        ? `Отчёт неполный: ${errors.join('; ')}`
-        : `Готово: ${person.name} · ${attemptCount} попыток по ${lessonCount} тестам.`;
+        ? 'Отчёт неполный: '+errors.join('; ')
+        : `Готово: ${person.name} · ${lessonCount} тестов, ${attemptCount} попыток.`;
     }
     async function buildReport(kind) {
       personRequest++;
@@ -849,3 +946,4 @@
   </script>
 </body>
 </html>
+
