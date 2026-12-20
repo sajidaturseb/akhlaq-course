@@ -113,6 +113,9 @@
     .person-results-grid thead th.lesson-repeat { width:52px; background:#0f5a52; }
     .person-results-grid tbody th.lesson-repeat { width:52px; background:#edf4e9; color:#315044; }
     .person-results-grid tr:last-child th,.person-results-grid tr:last-child td { border-bottom:0; }
+    .person-results-grid td.tafsir-cell { min-width:170px; text-align:left; white-space:normal; }
+    .person-results-grid .tafsir-lesson-name { display:block; font-size:16px; font-weight:700; line-height:1.3; color:#184b43; }
+    .person-results-grid .tafsir-lesson-score { display:block; margin-top:5px; font-size:16px; font-weight:800; }
     @media (max-width:560px) { .person-results-grid th,.person-results-grid td { padding:11px 4px; font-size:.93rem; } .person-results-grid tbody th { width:48px; } .person-results-grid .lesson-repeat { width:42px; } }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
@@ -767,6 +770,7 @@
       if(requestId!==personRequest||activeReport!=='person')return;
       renderPersonResults(person,results,errors);
     }
+    const shortTafsirTitle=(title)=>String(title||'').replace(/^\s*\d+\s*нчы җүз\s*·\s*/u,'').replace(/\s+сүрәсе(?=\s|$)/iu,'').replace(/\s*·\s*(\d+)\s*нче өлеш/iu,' · $1');
     function renderPersonResults(person,results,errors) {
       const output=$('personResults');
       output.replaceChildren();
@@ -857,7 +861,7 @@
         grid.replaceChildren();
         const table=document.createElement('table');
         const repeats=Math.floor((columns.length-1)/4);
-        table.style.minWidth=columns.length>4?`${62+columns.length*108+repeats*52}px`:'100%';
+        table.style.minWidth=columns.length>4||columns.some(column=>isTafsir(column.subject))?`${62+columns.reduce((width,column)=>width+(isTafsir(column.subject)?190:108),0)+repeats*52}px`:'100%';
         const thead=document.createElement('thead'),head=document.createElement('tr');
         const first=document.createElement('th');first.scope='col';first.textContent='Урок';head.append(first);
         columns.forEach((column,index)=>{
@@ -882,10 +886,19 @@
             });
             const result=lesson?column.latest.get(String(lesson.lesson_key)):null;
             if(!lesson){cell.className='unavailable';cell.textContent='·';}
-            else if(result){
-              cell.className='done';cell.textContent=`${result.score}/${result.total}`;
-              cell.title=`${lesson.lesson_title||''} · ${String(result.submitted_at||'').slice(0,10)}`;
-            }else{cell.className='pending';cell.textContent='—';cell.title=lesson.lesson_title||'';}
+            else{
+              if(isTafsir(column.subject)){
+                cell.classList.add('tafsir-cell');
+                const name=document.createElement('span');name.className='tafsir-lesson-name';
+                name.textContent=shortTafsirTitle(lesson.lesson_title);cell.append(name);
+              }
+              const score=document.createElement('span');score.className='tafsir-lesson-score';
+              if(result){
+                cell.classList.add('done');score.textContent=`${result.score}/${result.total}`;
+                cell.title=`${lesson.lesson_title||''} · ${String(result.submitted_at||'').slice(0,10)}`;
+              }else{cell.classList.add('pending');score.textContent='—';cell.title=lesson.lesson_title||'';}
+              cell.append(score);
+            }
             row.append(cell);
             if((index+1)%4===0&&index<columns.length-1){
               const repeat=document.createElement('th');repeat.scope='row';repeat.className='lesson-repeat';
