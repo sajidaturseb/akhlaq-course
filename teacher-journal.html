@@ -782,8 +782,11 @@
           byCourse.get(course).push(lesson);
         }
         for(const [course,lessons] of byCourse){
+          const orderedLessons=subject==='tafsir29'
+            ? [...lessons].sort(tafsirOrder).map((lesson,index)=>({...lesson,number:index+1}))
+            : lessons;
           const latest=new Map();
-          const keys=new Set(lessons.map(item=>String(item.lesson_key)));
+          const keys=new Set(orderedLessons.map(item=>String(item.lesson_key)));
           for(const item of attempts){
             const key=String(item.lesson_key);
             if(!keys.has(key))continue;
@@ -792,7 +795,7 @@
           }
           columns.push({
             title:(names[subject]||subject)+(course?' · '+course+' курс':''),
-            lessons,latest,subject,course
+            lessons:orderedLessons,latest,subject,course
           });
         }
       }
