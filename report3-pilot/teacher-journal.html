@@ -34,11 +34,12 @@
     article p { margin:6px 0; overflow-wrap:anywhere; }
     .written { background:var(--mint); border-radius:10px; padding:12px 16px; margin-top:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .muted { color:#4e685f; }
-    .report-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .report-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     .single-report .report-choices { grid-template-columns:1fr; }
-    .report-choice { min-height:72px; font-size:22px; box-shadow:0 5px 0 #0c4a43; }
+    .report-choice { min-height:104px; font-size:22px; line-height:1.25; box-shadow:0 5px 0 #0c4a43; }
     .report-choice.cumulative { background:#b34c60; box-shadow:0 5px 0 #873648; }
-    .report-choice.analysis { background:#805276; box-shadow:0 5px 0 #613857; }
+    .report-choice.analysis { background:#dfb755; color:#283b32; box-shadow:0 5px 0 #9c7d2f; }
+    .report-choice.individual { background:#3277a8; box-shadow:0 5px 0 #24577b; }
     .report-choice:hover { filter:brightness(.92); }
     .report-choice[aria-pressed="true"] { outline:4px solid var(--gold); outline-offset:3px; }
     #reportStatus:empty { display:none; }
@@ -60,7 +61,7 @@
     .report-sheet { margin:22px 0 28px; }
     .report-sheet h4 { margin:0 0 10px; font-size:20px; }
     .report-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:12px; }
-    .report-table { width:100%; border-collapse:collapse; font-size:15px; white-space:nowrap; }
+    .report-table { width:100%; border-collapse:collapse; font-size:16px; white-space:nowrap; }
     .report-table th,.report-table td { padding:7px 9px; border:1px solid #cbded7; text-align:center; }
     .report-table th { background:#d9eee8; }
     .report-table tr:nth-child(even) td { background:#f3faf7; }
@@ -72,10 +73,10 @@
     .matrix-table th:nth-child(2) { width:38%; }
     .weekly-table td,.matrix-table td,.matrix-table th { overflow-wrap:anywhere; }
     .identity-name { display:block; font-weight:400; line-height:1.25; }
-    .identity-code { display:block; font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px; }
+    .identity-code { display:block; font-size:16px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px; }
     .attempt-list { display:grid; gap:3px; text-align:left; }
     .attempt { display:block; white-space:normal; line-height:1.3; }
-    .attempt time { color:#526c64; font-size:12px; }
+    .attempt time { color:#526c64; font-size:16px; }
     .no-attempt { color:#7b8b85; }
     .week-range { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:14px 0; }
     .week-range label { flex:1 1 150px; margin:0; }
@@ -103,17 +104,17 @@
     .mode-switch[hidden],.group-picker[hidden],#group[hidden] { display:none !important; }
     .pager { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0; }
     .pager button { min-height:44px; padding:6px 12px; }
-    .pager span { font-size:15px; text-align:center; }
+    .pager span { font-size:16px; text-align:center; }
     .report-sheet:not(.current) { display:none; }
     details.card > summary { cursor:pointer; font-weight:700; font-size:22px; }
     details.card > summary + * { margin-top:18px; }
     .report-caution { background:#fff5df; border-left:4px solid var(--gold); padding:10px 14px; margin:14px 0; font-size:16px; }
-    .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
+    .report-key { font-size:16px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
     .report-meta { color:#45645c; margin:4px 0; }
     .person-summary { background:#e7f4ee; border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin:18px 0; }
     .person-summary strong { display:block; font-size:24px; }
     .person-chips,.person-pages { display:flex; flex-wrap:wrap; gap:9px; margin:18px 0 14px; }
-    .person-chips button,.person-pages button { padding:8px 14px; border:1px solid #b4d6c8; border-radius:999px; background:#fff; color:#174b44; font-weight:800; font-size:15px; cursor:pointer; }
+    .person-chips button,.person-pages button { padding:8px 14px; border:1px solid #b4d6c8; border-radius:999px; background:#fff; color:#174b44; font-weight:800; font-size:16px; cursor:pointer; }
     .person-pages button[aria-current="page"] { background:#0c6b60; border-color:#0c6b60; color:#fff; }
     .person-results-grid { max-width:100%; overflow-x:auto; border:1px solid #cbded1; border-radius:16px; background:#fff; }
     .person-results-grid table { width:100%; border-collapse:collapse; table-layout:fixed; }
@@ -130,14 +131,15 @@
     .person-results-grid td.tafsir-cell { min-width:170px; text-align:left; white-space:normal; }
     .person-results-grid .tafsir-lesson-name { display:block; font-size:16px; font-weight:700; line-height:1.3; color:#184b43; }
     .person-results-grid .tafsir-lesson-score { display:block; margin-top:5px; font-size:16px; font-weight:800; }
-    @media (max-width:560px) { .person-results-grid th,.person-results-grid td { padding:11px 4px; font-size:.93rem; } .person-results-grid tbody th { width:48px; } .person-results-grid .lesson-repeat { width:42px; } }
+    @media (max-width:560px) { .person-results-grid th,.person-results-grid td { padding:11px 4px; font-size:16px; } .person-results-grid tbody th { width:48px; } .person-results-grid .lesson-repeat { width:42px; } }
     .print-meta { display:none; }
     .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
     [hidden] { display:none !important; }
     @media (max-width:560px) {
       main { padding:16px 10px 50px; }
       .card { padding:17px 14px; }
-      .report-choices { grid-template-columns:1fr; }
+      .report-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .report-choice { min-height:112px; padding:12px 9px; font-size:18px; }
       .analysis-metrics { grid-template-columns:1fr 1fr; }
       .analysis-table { font-size:16px; }
       .report-table { font-size:16px; }
@@ -211,7 +213,8 @@
         <div class="report-choices">
           <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1 · по человеку</button>
           <button id="openCumulative" class="report-choice cumulative" type="button" aria-pressed="false">Отчёт №2</button>
-          <button id="openAnalysis" class="report-choice analysis" type="button" aria-pressed="false" hidden>Отчёт №3 · кто не прошёл</button>
+          <button id="openAnalysis" class="report-choice analysis" type="button" aria-pressed="false">Отчёт №3 · кто не прошёл</button>
+          <button id="openIndividual" class="report-choice individual" type="button" aria-pressed="false">Проверить отдельную работу</button>
         </div>
         <p id="reportStatus" class="muted" role="status"></p>
         <div id="reportViews" hidden>
@@ -273,7 +276,7 @@
           <details id="unlinkedReport" class="report-section" hidden><summary id="unlinkedTitle">Старые работы без кода</summary><div id="unlinkedTable"></div></details>
         </div>
       </div>
-      <details id="resultsCard" class="card"><summary>Проверить отдельные работы</summary>
+      <section id="resultsCard" class="card" hidden><h2>Проверить отдельную работу</h2>
         <label for="lesson">Дәрес / Урок</label>
         <select id="lesson"><option value="">Сначала выберите группу и предмет</option></select>
         <div class="actions"><button id="load" type="button">Нәтиҗәләрне күрсәтергә / Показать</button></div>
@@ -281,7 +284,7 @@
         <p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p>
         <div id="results" class="results"></div>
         <div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div>
-      </details>
+      </section>
     </section>
   </main>
   <script src="report3-analysis.js"></script>
@@ -456,6 +459,8 @@
       $('openWeekly').setAttribute('aria-pressed','false');
       $('openCumulative').setAttribute('aria-pressed','false');
       $('openAnalysis').setAttribute('aria-pressed','false');
+      $('openIndividual').setAttribute('aria-pressed','false');
+      $('resultsCard').hidden=true;
       $('reportViews').hidden=true;
       $('weeklyTable').replaceChildren();
       $('cumulativeTables').replaceChildren();
@@ -475,9 +480,9 @@
       $('subjectNotice').textContent='';
       $('reportPanel').hidden=false;
       $('reportPanel').classList.remove('single-report');
-      $('resultsCard').hidden=false;
+      $('resultsCard').hidden=true;
       $('openCumulative').hidden=false;
-      $('openAnalysis').hidden=!report3PilotGroups.has(group);
+      $('openAnalysis').hidden=false;
       $('openWeekly').textContent='Отчёт №1 · по человеку';
       $('lesson').replaceChildren();
       option($('lesson'),'','Загрузка уроков…');
@@ -843,6 +848,8 @@
       $('openWeekly').setAttribute('aria-pressed','true');
       $('openCumulative').setAttribute('aria-pressed','false');
       $('openAnalysis').setAttribute('aria-pressed','false');
+      $('openIndividual').setAttribute('aria-pressed','false');
+      $('resultsCard').hidden=true;
       $('reportViews').hidden=false;
       $('weeklyReport').hidden=true;
       $('cumulativeReport').hidden=true;
@@ -1052,6 +1059,8 @@
       $('openWeekly').setAttribute('aria-pressed',String(kind==='weekly'));
       $('openCumulative').setAttribute('aria-pressed',String(kind==='cumulative'));
       $('openAnalysis').setAttribute('aria-pressed',String(kind==='analysis'));
+      $('openIndividual').setAttribute('aria-pressed','false');
+      $('resultsCard').hidden=true;
       if(reportData){renderReport();return;}
       const requestId=++reportRequest;
       $('reportViews').hidden=true;
@@ -1073,6 +1082,14 @@
     $('openWeekly').addEventListener('click',buildPersonReport);
     $('openCumulative').addEventListener('click',()=>buildReport('cumulative'));
     $('openAnalysis').addEventListener('click',()=>buildReport('analysis'));
+    $('openIndividual').addEventListener('click',()=>{
+      activeReport='individual';reportRequest++;personRequest++;
+      for(const id of ['openWeekly','openCumulative','openAnalysis'])$(id).setAttribute('aria-pressed','false');
+      $('openIndividual').setAttribute('aria-pressed','true');
+      $('reportViews').hidden=true;$('resultsCard').hidden=false;
+      $('reportStatus').textContent='';
+      $('resultsCard').scrollIntoView({behavior:'smooth',block:'start'});
+    });
     $('analysisThrough').addEventListener('change',renderReport);
     $('analysisLesson').addEventListener('change',renderAnalysis);
     $('analysisTeacher').addEventListener('input',()=>{if(activeReport==='analysis')renderAnalysis();});
@@ -1088,7 +1105,7 @@
       const file=Report3.workbook(analysisSummary,teacher);
       const url=URL.createObjectURL(file);
       const link=document.createElement('a');link.href=url;
-      link.download=`otchet-3-${$('group').value==='1 курс — 6 группа'?'kurs-1-gruppa-6':'kum-gruppa-8'}.xlsx`;
+      link.download=`otchet-3-${$('group').value.replace(/[^\w\u0400-\u04FF]+/g,'-')}.xlsx`;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
       $('analysisStatus').textContent='Файл Excel подготовлен.';
     });
@@ -1115,5 +1132,3 @@
   </script>
 </body>
 </html>
-
-
