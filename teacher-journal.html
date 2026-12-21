@@ -252,7 +252,6 @@
             <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
             <div id="analysisActions" class="actions" hidden>
               <button id="copyAnalysis" type="button">Скопировать список</button>
-              <button id="downloadAnalysis" class="secondary" type="button" hidden>Скачать Excel</button>
               <button id="printAnalysis" class="secondary" type="button">Распечатать</button>
             </div>
             <p id="analysisStatus" class="muted" role="status"></p>
@@ -566,8 +565,10 @@
       const name=document.createElement('span');name.className='identity-name';
       name.textContent=shortLabels.get(person.code)||person.name;
       cell.append(name);
-      if(activeReport!=='analysis'){const codeLine=document.createElement('span');codeLine.className='identity-code';
-      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);}
+      if(activeReport!=='analysis'){
+        const codeLine=document.createElement('span');codeLine.className='identity-code';
+        codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
+      }
     }
     function reportTable(headings,people,makeCells,matrix=false) {
       const wrap=document.createElement('div');wrap.className='report-table-wrap';
@@ -1005,19 +1006,20 @@
     });
     $('copyAnalysis').addEventListener('click',async()=>{
       if(!analysisSummary)return;
+      const rows=Report3.matrixRows(analysisSummary).map(row=>[
+        row[0],shortLabels.get(String(row[2]))||row[1],...row.slice(3)
+      ]);
+      const lines=[
+        `Отчёт №3 · Не все работы выполнены: ${isTafsir(reportData.subject)?'суры':'уроки'} ${analysisSummary.from+1}–${analysisSummary.to+1}`,
+        `${analysisSummary.group} · ${analysisSummary.subject}`,
+        ['№','Ученик',...analysisSummary.lessons.map((lesson,i)=>`${analysisSummary.from+i+1}. ${lesson.lesson_title}`)].join('\t'),
+        ...rows.map(row=>row.join('\t'))
+      ];
+      if(!rows.length)lines.push('Все ученики прошли выбранные тесты.');
       try{
-        await navigator.clipboard.writeText(codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);});
+        await navigator.clipboard.writeText(lines.join('\n'));
         $('analysisStatus').textContent='Список скопирован без кодов.';
       }catch(error){$('analysisStatus').textContent='Не удалось скопировать список.';}
-    });
-    $('downloadAnalysis').addEventListener('click',()=>{
-      if(!analysisSummary)return;
-      const file=Report3.matrixWorkbook(analysisSummary);
-      const url=URL.createObjectURL(file);
-      const link=document.createElement('a');link.href=url;
-      link.download=`otchet-3-${$('group').value.replace(/[^\w\u0400-\u04FF]+/g,'-')}.xlsx`;
-      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-      $('analysisStatus').textContent='Файл Excel подготовлен.';
     });
     $('printAnalysis').addEventListener('click',()=>{
       if(!analysisSummary)return;
