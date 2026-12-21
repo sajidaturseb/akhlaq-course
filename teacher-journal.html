@@ -565,10 +565,8 @@
       const name=document.createElement('span');name.className='identity-name';
       name.textContent=shortLabels.get(person.code)||person.name;
       cell.append(name);
-      if(activeReport!=='analysis'){
-        const codeLine=document.createElement('span');codeLine.className='identity-code';
-        codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
-      }
+      const codeLine=document.createElement('span');codeLine.className='identity-code';
+      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
     }
     function reportTable(headings,people,makeCells,matrix=false) {
       const wrap=document.createElement('div');wrap.className='report-table-wrap';
