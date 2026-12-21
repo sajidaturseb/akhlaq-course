@@ -1006,16 +1006,14 @@
     });
     $('copyAnalysis').addEventListener('click',async()=>{
       if(!analysisSummary)return;
-      const rows=Report3.matrixRows(analysisSummary).map(row=>[
-        row[0],shortLabels.get(String(row[2]))||row[1],...row.slice(3)
-      ]);
+      const names=analysisSummary.roster.map(person=>
+        `${person.number}. ${shortLabels.get(person.code)||person.name}`);
       const lines=[
         `Отчёт №3 · Не все работы выполнены: ${isTafsir(reportData.subject)?'суры':'уроки'} ${analysisSummary.from+1}–${analysisSummary.to+1}`,
         `${analysisSummary.group} · ${analysisSummary.subject}`,
-        ['№','Ученик',...analysisSummary.lessons.map((lesson,i)=>`${analysisSummary.from+i+1}. ${lesson.lesson_title}`)].join('\t'),
-        ...rows.map(row=>row.join('\t'))
+        ...names
       ];
-      if(!rows.length)lines.push('Все ученики прошли выбранные тесты.');
+      if(!names.length)lines.push('Все ученики прошли выбранные тесты.');
       try{
         await navigator.clipboard.writeText(lines.join('\n'));
         $('analysisStatus').textContent='Список скопирован без кодов.';
