@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="tt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>«Укытучы журналы» — «Единый журнал»</title>
+  <style>
+    :root { color-scheme: light; --ink:#193a36; --green:#116c62; --mint:#e7f4ee; --line:#b8d9cf; --gold:#b89457; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f5f8f5; color:var(--ink); font-family:Arial,"Noto Sans",sans-serif; font-size:20px; line-height:1.5; }
+    header { background:linear-gradient(120deg,#145c55,#248579); color:white; padding:28px max(20px,calc((100vw - 1000px)/2)); border-bottom:6px solid var(--gold); }
+    h1 { font-family:Arial,"Noto Sans",sans-serif; font-size:clamp(32px,5vw,52px); line-height:1.1; margin:0 0 8px; }
+    .header-translation { display:block; font-family:Arial,"Noto Sans",sans-serif; font-size:.5em; font-weight:600; line-height:1.3; margin-top:10px; }
+    h2 { font-family:Arial,"Noto Sans",sans-serif; font-size:clamp(26px,4vw,36px); margin:0 0 18px; }
+    main { max-width:1000px; margin:auto; padding:28px 20px 70px; }
+    .card { background:white; border:1px solid var(--line); border-radius:22px; padding:clamp(20px,4vw,40px); margin:0 0 24px; box-shadow:0 8px 24px #104f4910; }
+    label { display:block; font-weight:700; margin:14px 0 8px; }
+    input,select,button { font:inherit; min-height:58px; border-radius:12px; }
+    input,select { width:100%; border:2px solid var(--line); padding:12px 16px; color:var(--ink); background:white; }
+    input:focus,select:focus,button:focus-visible { outline:4px solid #94d4c4; outline-offset:2px; }
+    button { border:0; padding:12px 24px; background:var(--green); color:white; font-weight:700; cursor:pointer; }
+    button:hover { background:#0a4d45; }
+    button.secondary { background:white; color:var(--green); border:2px solid var(--green); }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:22px; }
+    .hint { color:#45645c; margin:8px 0 0; }
+    .teacher-greeting { margin-bottom:6px; }
+    .teacher-role { margin:0 0 20px; color:#285a50; font-weight:700; }
+    .teacher-role span { margin-left:10px; font-weight:600; font-variant-numeric:tabular-nums; }
+    .notice { background:#fff5df; border-left:5px solid var(--gold); padding:12px 16px; border-radius:8px; margin-top:18px; }
+    .error { color:#a12e28; font-weight:700; min-height:30px; margin:10px 0 0; }
+    .results { display:grid; gap:16px; }
+    article { background:white; border:1px solid var(--line); border-radius:18px; padding:22px; }
+    article h3 { font-size:24px; margin:0 0 12px; }
+    article p { margin:6px 0; overflow-wrap:anywhere; }
+    .written { background:var(--mint); border-radius:10px; padding:12px 16px; margin-top:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .muted { color:#4e685f; }
+    .report-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .single-report .report-choices { grid-template-columns:1fr; }
+    .report-choice { min-height:72px; font-size:22px; box-shadow:0 5px 0 #0c4a43; }
+    .report-choice.cumulative { background:#b34c60; box-shadow:0 5px 0 #873648; }
+    .report-choice.analysis { background:#805276; box-shadow:0 5px 0 #613857; }
+    .report-choice:hover { filter:brightness(.92); }
+    .report-choice[aria-pressed="true"] { outline:4px solid var(--gold); outline-offset:3px; }
+    #reportStatus:empty { display:none; }
+    .report-section { border-top:2px solid var(--line); margin-top:28px; padding-top:24px; }
+    .report-section h3 { font-family:Arial,"Noto Sans",sans-serif; font-size:clamp(23px,3vw,30px); margin:0 0 8px; }
+    .analysis-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
+    .analysis-metric { padding:18px; border:1px solid #d5b9cf; border-radius:15px; background:#f9f0f7; }
+    .analysis-metric strong { display:block; font-size:34px; line-height:1.1; color:#5b3657; }
+    .analysis-metric span { display:block; font-size:18px; font-weight:700; margin-top:7px; }
+    .analysis-table { width:100%; border-collapse:collapse; font-size:18px; }
+    .analysis-table th,.analysis-table td { border:1px solid #d5d9d4; padding:11px 9px; text-align:left; }
+    .analysis-table th { background:#efe3ee; }
+    .analysis-table td:not(:first-child),.analysis-table th:not(:first-child) { text-align:center; }
+    .analysis-table-wrap { overflow:auto; border-radius:12px; }
+    .analysis-missing { padding-left:1.5em; font-size:19px; line-height:1.5; }
+    .analysis-missing li { padding:5px 0; }
+    .analysis-missing small { font-size:16px; color:#51655c; }
+    .analysis-note { font-size:17px; color:#4e685f; }
+    .report-sheet { margin:22px 0 28px; }
+    .report-sheet h4 { margin:0 0 10px; font-size:20px; }
+    .report-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:12px; }
+    .report-table { width:100%; border-collapse:collapse; font-size:15px; white-space:nowrap; }
+    .report-table th,.report-table td { padding:7px 9px; border:1px solid #cbded7; text-align:center; }
+    .report-table th { background:#d9eee8; }
+    .report-table tr:nth-child(even) td { background:#f3faf7; }
+    .report-table .person { text-align:left; white-space:normal; }
+    .report-table .code-cell { font-weight:700; font-variant-numeric:tabular-nums; }
+    .weekly-table,.matrix-table { table-layout:fixed; white-space:normal; }
+    .weekly-table th:first-child,.matrix-table th:first-child { width:34px; }
+    .weekly-table th:nth-child(2) { width:45%; }
+    .matrix-table th:nth-child(2) { width:38%; }
+    .weekly-table td,.matrix-table td,.matrix-table th { overflow-wrap:anywhere; }
+    .identity-name { display:block; font-weight:400; line-height:1.25; }
+    .identity-code { display:block; font-size:14px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px; }
+    .attempt-list { display:grid; gap:3px; text-align:left; }
+    .attempt { display:block; white-space:normal; line-height:1.3; }
+    .attempt time { color:#526c64; font-size:12px; }
+    .no-attempt { color:#7b8b85; }
+    .week-range { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:14px 0; }
+    .week-range label { flex:1 1 150px; margin:0; }
+    .week-range select { margin-top:7px; }
+    .mode-switch { display:flex; gap:10px; margin:14px 0 18px; }
+    .mode-switch button { flex:1; background:#edf5f2; color:var(--ink); border:2px solid var(--line); }
+    .mode-switch button[aria-pressed="true"] { background:#125e55; color:white; border-color:#125e55; }
+    .group-picker-toggle { width:100%; text-align:left; background:#f4f8f6; color:var(--ink); border:2px solid var(--line); }
+    .group-picker-toggle::after { content:'▾'; float:right; }
+    .group-picker { border:2px solid var(--line); border-radius:14px; padding:10px; margin-top:8px; max-height:65vh; overflow:auto; background:#fff; }
+    .group-section { margin:8px 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+    .group-section summary { padding:12px 16px; cursor:pointer; font-weight:700; background:#e7f4ee; }
+    .group-section.course-1 summary { background:#183a66; color:#fff; }
+    .group-section.course-2 summary { background:#235439; color:#fff; }
+    .group-section.course-3 summary { background:#713347; color:#fff; }
+    .group-section.course-4 summary { background:#503d73; color:#fff; }
+    .group-options { display:grid; gap:6px; padding:8px; }
+    .group-option { width:100%; min-height:48px; text-align:left; background:#f6faf8; color:var(--ink); border:1px solid var(--line); font-size:18px; font-weight:500; }
+    .group-option:hover,.group-option[aria-current="true"] { background:#dcefe9; color:var(--ink); }
+    .group-option.special { font-weight:800; }
+    .group-picker-toggle.course-1 { border-color:#183a66; }
+    .group-picker-toggle.course-2 { border-color:#235439; }
+    .group-picker-toggle.course-3 { border-color:#713347; }
+    .group-picker-toggle.course-4 { border-color:#503d73; }
+    .mode-switch[hidden],.group-picker[hidden],#group[hidden] { display:none !important; }
+    .pager { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:14px 0; }
+    .pager button { min-height:44px; padding:6px 12px; }
+    .pager span { font-size:15px; text-align:center; }
+    .report-sheet:not(.current) { display:none; }
+    details.card > summary { cursor:pointer; font-weight:700; font-size:22px; }
+    details.card > summary + * { margin-top:18px; }
+    .report-caution { background:#fff5df; border-left:4px solid var(--gold); padding:10px 14px; margin:14px 0; font-size:16px; }
+    .report-key { font-size:14px; line-height:1.4; color:#3f5c54; margin:10px 0 0; }
+    .report-meta { color:#45645c; margin:4px 0; }
+    .person-summary { background:#e7f4ee; border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin:18px 0; }
+    .person-summary strong { display:block; font-size:24px; }
+    .person-chips,.person-pages { display:flex; flex-wrap:wrap; gap:9px; margin:18px 0 14px; }
+    .person-chips button,.person-pages button { padding:8px 14px; border:1px solid #b4d6c8; border-radius:999px; background:#fff; color:#174b44; font-weight:800; font-size:15px; cursor:pointer; }
+    .person-pages button[aria-current="page"] { background:#0c6b60; border-color:#0c6b60; color:#fff; }
+    .person-results-grid { max-width:100%; overflow-x:auto; border:1px solid #cbded1; border-radius:16px; background:#fff; }
+    .person-results-grid table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .person-results-grid th,.person-results-grid td { padding:11px 7px; border-right:1px solid #e1eae3; border-bottom:1px solid #e1eae3; text-align:center; font-size:1rem; line-height:1.25; overflow-wrap:anywhere; }
+    .person-results-grid th:last-child,.person-results-grid td:last-child { border-right:0; }
+    .person-results-grid thead th { position:sticky; top:0; background:#16685e; color:#fff; font-weight:800; }
+    .person-results-grid tbody th { width:62px; background:#f4f3e9; color:#564c35; font-weight:800; }
+    .person-results-grid tbody td.done { background:#e2f3e9; color:#124c3d; font-weight:800; }
+    .person-results-grid tbody td.pending { color:#8fa49b; }
+    .person-results-grid tbody td.unavailable { background:#fafbf8; color:#c6d1c9; }
+    .person-results-grid thead th.lesson-repeat { width:52px; background:#0f5a52; }
+    .person-results-grid tbody th.lesson-repeat { width:52px; background:#edf4e9; color:#315044; }
+    .person-results-grid tr:last-child th,.person-results-grid tr:last-child td { border-bottom:0; }
+    .person-results-grid td.tafsir-cell { min-width:170px; text-align:left; white-space:normal; }
+    .person-results-grid .tafsir-lesson-name { display:block; font-size:16px; font-weight:700; line-height:1.3; color:#184b43; }
+    .person-results-grid .tafsir-lesson-score { display:block; margin-top:5px; font-size:16px; font-weight:800; }
+    @media (max-width:560px) { .person-results-grid th,.person-results-grid td { padding:11px 4px; font-size:.93rem; } .person-results-grid tbody th { width:48px; } .person-results-grid .lesson-repeat { width:42px; } }
+    .print-meta { display:none; }
+    .report-alert { background:#fff5df; border-radius:9px; padding:10px 14px; font-size:16px; }
+    [hidden] { display:none !important; }
+    @media (max-width:560px) {
+      main { padding:16px 10px 50px; }
+      .card { padding:17px 14px; }
+      .report-choices { grid-template-columns:1fr; }
+      .analysis-metrics { grid-template-columns:1fr 1fr; }
+      .analysis-table { font-size:16px; }
+      .report-table { font-size:16px; }
+      .report-table th,.report-table td { padding:5px 3px; }
+      .matrix-table th:nth-child(2) { width:37%; }
+      .weekly-table th:nth-child(2) { width:44%; }
+    }
+    @media print {
+      @page { size:A4 landscape; margin:10mm; }
+      header,.controls,.actions,.notice,#resultsCard,.report-choices,#reportStatus,.week-range,.pager,#unlinkedReport { display:none !important; }
+      body { background:white; font-size:12px; }
+      main { max-width:none; padding:0; }
+      .card { border:0; box-shadow:none; padding:0; margin:0; }
+      #reportPanel > h2 { display:none; }
+      .report-section { border:0; margin:0; padding:0; }
+      .report-section h3 { font-size:20px; }
+      .print-meta { display:block; }
+      .report-table-wrap { border:0; overflow:visible; }
+      .report-table { font-size:9px; }
+      .report-table th,.report-table td { padding:3px 5px; border-color:#999; }
+      .report-table .person { min-width:150px; }
+      .report-sheet:not(.current) { display:block; }
+      .identity-code,.attempt time { font-size:8px; }
+      .report-sheet { break-after:page; margin:12px 0; }
+      .report-sheet:last-child { break-after:auto; }
+      .report-key { font-size:10px; }
+      .report-meta { font-size:11px; }
+      body[data-print-mode="cumulative"] #weeklyReport,body[data-print-mode="cumulative"] #personReport,body[data-print-mode="cumulative"] #analysisReport,body[data-print-mode="person"] #weeklyReport,body[data-print-mode="person"] #cumulativeReport,body[data-print-mode="person"] #analysisReport,body[data-print-mode="analysis"] #weeklyReport,body[data-print-mode="analysis"] #personReport,body[data-print-mode="analysis"] #cumulativeReport { display:none !important; }
+      body[data-print-mode="person"] #personSearch,body[data-print-mode="person"] #personPicker,body[data-print-mode="person"] #personReport label { display:none !important; }
+      .person-results-grid { overflow:visible; }
+      .person-results-grid table { min-width:0 !important; }
+      .person-results-grid th,.person-results-grid td { font-size:8px; padding:3px; }
+      .person-chips,.person-pages { display:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header><h1>«Укытучы журналы»<span class="header-translation">«Единый журнал»</span></h1><div>Очные и заочные (онлайн) группы — в одном месте</div></header>
+  <main>
+    <section id="loginPanel" class="card">
+      <h2>Журналга керү</h2>
+      <p class="hint">Үзегезгә бирелгән шәхси кодны языгыз. / Введите свой личный код.</p>
+      <form id="loginForm">
+        <label for="code">Керү коды / Код доступа</label>
+        <input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" spellcheck="false" required placeholder="6 цифр">
+        <div class="actions"><button type="submit">Керергә / Войти</button></div>
+      </form>
+      <p id="loginError" class="error" role="alert"></p>
+      <div class="notice">Кодны укучыларга һәм гомуми төркемгә җибәрмәгез. / Не отправляйте код ученикам и в общую группу.</div>
+    </section>
+
+    <section id="journalPanel" hidden>
+      <div class="card controls">
+        <h2 id="teacherName" class="teacher-greeting">Журнал</h2>
+        <p class="teacher-role">Мөгаллимә-остаз <span id="journalCode"></span></p>
+        <div id="modeSwitch" class="mode-switch" hidden>
+          <button id="modeMosque" type="button" aria-pressed="false">Мечеть</button>
+          <button id="modeOnline" type="button" aria-pressed="false">Онлайн</button>
+        </div>
+        <label for="groupPickerToggle">Төркем / Группа</label>
+        <button id="groupPickerToggle" class="group-picker-toggle" type="button" aria-expanded="false" aria-controls="groupPicker">Выберите группу</button>
+        <div id="groupPicker" class="group-picker" hidden></div>
+        <select id="group" hidden aria-hidden="true" tabindex="-1"></select>
+        <label for="subject">Фән / Предмет</label>
+        <select id="subject"></select>
+        <p id="subjectNotice" class="notice" hidden></p>
+        <div class="actions"><button id="logout" class="secondary" type="button">Чыгарга / Выйти</button></div>
+      </div>
+      <div id="reportPanel" class="card">
+        <h2>Сформировать отчёт</h2>
+        <div class="report-choices">
+          <button id="openWeekly" class="report-choice" type="button" aria-pressed="false">Отчёт №1 · по человеку</button>
+          <button id="openCumulative" class="report-choice cumulative" type="button" aria-pressed="false">Отчёт №2</button>
+          <button id="openAnalysis" class="report-choice analysis" type="button" aria-pressed="false" hidden>Отчёт №3 · кто не прошёл</button>
+        </div>
+        <p id="reportStatus" class="muted" role="status"></p>
+        <div id="reportViews" hidden>
+          <section id="personReport" class="report-section" hidden>
+            <h3>Все результаты одного человека</h3>
+            <p class="hint">Выберите человека: здесь собраны его работы по всем доступным предметам этой группы.</p>
+            <label for="personSearch">Найти по имени или коду</label>
+            <input id="personSearch" type="search" placeholder="Начните вводить имя или код">
+            <label for="personPicker">Преподаватель или ученик</label>
+            <select id="personPicker"><option value="">Выберите человека</option></select>
+            <div id="personResults"></div>
+            <div class="actions"><button id="printPerson" class="secondary" type="button" hidden>Распечатать отчёт по человеку</button></div>
+          </section>
+          <section id="weeklyReport" class="report-section">
+            <h3 id="weeklyTitle">Отчёт по одному уроку</h3>
+            <div class="week-range">
+              <label for="reportLesson"><span id="weeklySelectLabel">Выберите урок</span>
+                <select id="reportLesson"></select>
+              </label>
+            </div>
+            <p id="weeklyMeta" class="report-meta print-meta"></p>
+            <div id="weeklyTable"></div>
+            <p id="weeklyLegacy" class="report-caution" hidden></p>
+            <div class="actions"><button id="printWeekly" class="secondary" type="button">Распечатать отчёт по уроку</button></div>
+          </section>
+          <section id="cumulativeReport" class="report-section">
+            <h3>Накопительный отчёт</h3>
+            <p id="cumulativeMeta" class="report-meta print-meta"></p>
+            <div class="week-range">
+              <label for="weekFrom"><span class="rangeLabel">С урока</span><select id="weekFrom"></select></label>
+              <label for="weekTo"><span class="rangeLabel">По урок</span><select id="weekTo"></select></label>
+            </div>
+            <div class="pager" id="weekPager"><button id="weekPrev" class="secondary" type="button">← Раньше</button><span id="weekPageLabel"></span><button id="weekNext" class="secondary" type="button">Дальше →</button></div>
+            <div id="cumulativeTables"></div>
+            <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
+          </section>
+          <section id="analysisReport" class="report-section" hidden>
+            <h3>Отчёт №3 · Кто не прошёл тест</h3>
+            <p class="analysis-note">Сводка и пофамильный список составляются из тех же результатов, что и отчёт №2.</p>
+            <label for="analysisTeacher">Преподаватель, которому предназначен отчёт</label>
+            <input id="analysisTeacher" type="text" autocomplete="name" placeholder="Фамилия, имя, отчество">
+            <div class="week-range">
+              <label for="analysisThrough">Учесть тесты с первого по<select id="analysisThrough"></select></label>
+              <label for="analysisLesson">Пофамильный список по тесту<select id="analysisLesson"></select></label>
+            </div>
+            <p id="analysisMeta" class="report-meta"></p>
+            <div id="analysisMetrics" class="analysis-metrics"></div>
+            <h4>По каждому тесту</h4>
+            <div id="analysisTable" class="analysis-table-wrap"></div>
+            <h4 id="analysisMissingTitle">Нет результата</h4>
+            <div id="analysisMissing"></div>
+            <div class="actions">
+              <button id="copyAnalysis" type="button">Скопировать список</button>
+              <button id="downloadAnalysis" class="secondary" type="button">Скачать Excel</button>
+              <button id="printAnalysis" class="secondary" type="button">Распечатать</button>
+            </div>
+            <p id="analysisStatus" class="muted" role="status"></p>
+          </section>
+          <details id="unlinkedReport" class="report-section" hidden><summary id="unlinkedTitle">Старые работы без кода</summary><div id="unlinkedTable"></div></details>
+        </div>
+      </div>
+      <details id="resultsCard" class="card"><summary>Проверить отдельные работы</summary>
+        <label for="lesson">Дәрес / Урок</label>
+        <select id="lesson"><option value="">Сначала выберите группу и предмет</option></select>
+        <div class="actions"><button id="load" type="button">Нәтиҗәләрне күрсәтергә / Показать</button></div>
+        <p id="journalError" class="error" role="alert"></p>
+        <p id="status" class="muted">Төркемне һәм фәнне сайлагыз.</p>
+        <div id="results" class="results"></div>
+        <div class="actions"><button id="more" type="button" hidden>Тагын күрсәтергә / Ещё записи</button></div>
+      </details>
+    </section>
+  </main>
+  <script src="report3-analysis.js"></script>
+  <script>
+    const endpoint = 'https://kxwhwmxzmtvueksyayvz.supabase.co/functions/v1/teacher-journal-access';
+    const names = {fiqh:'Фикһ',aqida:'Гакыйдә',akhlaq:'Әхлак',sira:'Сира',tafsir:'Тәфсир',tafsir30:'Тәфсир — 30 нчы җүз',tafsir29:'Тәфсир — 29 нчы җүз',tafsirSurahs:'Тәфсир — Ән Нәбә, Мүлк, Рахман, Ясин',tajwid1:'Тәҗвид 1',tajwid2:'Тәҗвид 2',prophets:'Пәйгамбәрләр тарихы',pedagogy:'Педагогика',dagvat:'Дәгъват',vagaz:'Вәгазь дәресләре'};
+    const subjectCourses={fiqh:[1,2],akhlaq:[1,2,3,4],aqida:[2,3]};
+    const courseWords={1:'первый',2:'второй',3:'третий',4:'четвёртый'};
+    const selectedSubject=(value)=>{
+      const match=/^([a-zA-Z0-9]+)@(\d)$/.exec(String(value||''));
+      return match?{subject:match[1],course:Number(match[2])}:{subject:value,course:0};
+    };
+    const courseFromGroup=(group)=>Number(/^([1-4]) курс(?:\s|$)/.exec(group)?.[1]
+      ||/— ([1-4]) курс(?:,|$)/.exec(group)?.[1]
+      ||(/^Онлайн 1 курс(?:\s|$)/.test(group)?1:0));
+    const isTafsir=(subject)=>['tafsir','tafsir30','tafsir29'].includes(subject);
+    const surah29Ranges=[[1,1,77],[2,4,76],[5,6,75],[7,10,67],[11,14,68],[15,18,69],[19,21,70],[22,24,71],[25,28,72],[29,31,73],[32,34,74]];
+    const surahNumber=(key)=>{
+      const id=Number(/^registry-(\d{5})$/.exec(String(key))?.[1]);
+      if(id>=20001&&id<=20037)return 115-(id-20000);
+      if(id>=21001&&id<=21034){
+        const test=id-21000;
+        return surah29Ranges.find(([from,to])=>test>=from&&test<=to)?.[2]||null;
+      }
+      return null;
+    };
+    const tafsirLessonLabel=(lesson)=>{
+      const number=surahNumber(lesson.lesson_key);
+      return number?`${number}. ${lesson.lesson_title}`:lesson.lesson_title||lesson.lesson_key;
+    };
+    const tafsirOrder=(a,b)=>{
+      const numberA=surahNumber(a.lesson_key),numberB=surahNumber(b.lesson_key);
+      return numberA&&numberB
+        ? numberB-numberA||Number(a.lesson_key.replace('registry-',''))-Number(b.lesson_key.replace('registry-',''))
+        : String(a.lesson_title).localeCompare(String(b.lesson_title),'tt');
+    };
+    let code = '';
+    let grants = [];
+    let activeMode = new URLSearchParams(location.search).get('mode')==='online'?'online':'mosque';
+    const modeSelection = {mosque:'',online:''};
+    let nextOffset = null;
+    let lessonRequest = 0;
+    let resultRequest = 0;
+    let reportRequest = 0;
+    let reportData = null;
+    let activeReport = null;
+    let currentTeacher = '';
+    let analysisSummary = null;
+    const report3PilotGroups=new Set(['1 курс — 6 группа','Коръән уку мәктәбе — 8 группа']);
+    const report3Supervisors=new Set(['Ахкямова Разина Шакировна','Зиярова Равия Нургалиевна','Мамлеева Резида Аквамовна']);
+    let reportPage = 0;
+    let personRoster = [];
+    let personRequest = 0;
+    const personReportCache = new Map();
+    const $ = (id) => document.getElementById(id);
+    async function request(payload) {
+      const selection=selectedSubject(payload.subject);
+      const body={...payload,code};
+      if(selection.course){body.subject=selection.subject;body.course=selection.course;}
+      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Не удалось открыть журнал');
+      return data;
+    }
+    function option(select,value,label) {
+      const element=document.createElement('option'); element.value=value; element.textContent=label; select.append(element);
+    }
+    const isOnlineGroup=(group)=>group.startsWith('Онлайн ')||group==='Остазлар · онлайн';
+    const sectionFor=(group)=>{
+      const course=/^([1-4]) курс/.exec(group);
+      if(course)return {key:`course-${course[1]}`,title:`${course[1]} курс`,color:`course-${course[1]}`};
+      if(group.startsWith('Онлайн 1 курс'))return {key:group.includes('рус')?'online-ru':'online-tt',title:group.includes('рус')?'1 курс · русский':'1 курс · татар',color:'course-1'};
+      if(group.startsWith('Коръән уку мәктәбе'))return {key:'quran',title:'Коръән уку мәктәбе',color:''};
+      return {key:'special',title:'Специальные направления',color:''};
+    };
+    const groupNumber=(group)=>Number(/(\d+) группа$/.exec(group)?.[1]||0);
+    function buildGroupPicker(){
+      const all=[...new Set(grants.map(g=>g.group).filter(Boolean))];
+      const hasMosque=all.some(g=>!isOnlineGroup(g)&&g!=='Преподаватели');
+      const hasOnline=all.some(isOnlineGroup);
+      if(activeMode==='mosque'&&!hasMosque&&hasOnline)activeMode='online';
+      if(activeMode==='online'&&!hasOnline&&hasMosque)activeMode='mosque';
+      $('modeSwitch').hidden=!(hasMosque&&hasOnline);
+      $('modeMosque').setAttribute('aria-pressed',String(activeMode==='mosque'));
+      $('modeOnline').setAttribute('aria-pressed',String(activeMode==='online'));
+      const shown=all.filter(g=>g==='Преподаватели'||isOnlineGroup(g)===(activeMode==='online'));
+      shown.sort((a,b)=>{
+        const sa=sectionFor(a),sb=sectionFor(b);
+        const order=['course-1','course-2','course-3','course-4','online-tt','online-ru','quran','special'];
+        const sectionOrder=order.indexOf(sa.key)-order.indexOf(sb.key);
+        return sectionOrder||groupNumber(a)-groupNumber(b)||a.localeCompare(b,'ru');
+      });
+      $('group').replaceChildren();
+      for(const group of shown)option($('group'),group,group);
+      const selected=shown.includes(modeSelection[activeMode])?modeSelection[activeMode]:shown[0]||'';
+      $('group').value=selected;
+      const picker=$('groupPicker');picker.replaceChildren();
+      let section=null,options=null,sectionKey='';
+      for(const group of shown){
+        const info=sectionFor(group);
+        if(info.key!==sectionKey){
+          section=document.createElement('details');section.className=`group-section ${info.color}`;
+          const heading=document.createElement('summary');heading.textContent=info.title;section.append(heading);
+          options=document.createElement('div');options.className='group-options';section.append(options);
+          picker.append(section);sectionKey=info.key;
+        }
+        const button=document.createElement('button');button.type='button';button.className='group-option';
+        if(info.key==='special')button.classList.add('special');
+        button.textContent=group;button.setAttribute('aria-current',String(group===selected));
+        button.addEventListener('click',()=>{
+          $('group').value=group;modeSelection[activeMode]=group;
+          $('groupPicker').hidden=true;$('groupPickerToggle').setAttribute('aria-expanded','false');
+          updatePickerLabel();updateSubjects();
+        });
+        options.append(button);
+        if(group===selected)section.open=true;
+      }
+      updatePickerLabel();
+      picker.hidden=true;$('groupPickerToggle').setAttribute('aria-expanded','false');
+    }
+    function updatePickerLabel(){
+      const selected=$('group').value,info=sectionFor(selected);
+      $('groupPickerToggle').textContent=selected||'Выберите группу';
+      $('groupPickerToggle').className=`group-picker-toggle ${info.color}`;
+      for(const button of $('groupPicker').querySelectorAll('.group-option'))
+        button.setAttribute('aria-current',String(button.textContent===selected));
+    }
+    $('groupPickerToggle').addEventListener('click',()=>{
+      const open=$('groupPicker').hidden;
+      $('groupPicker').hidden=!open;$('groupPickerToggle').setAttribute('aria-expanded',String(open));
+    });
+    for(const [id,mode] of [['modeMosque','mosque'],['modeOnline','online']]){
+      $(id).addEventListener('click',()=>{if(activeMode===mode)return;activeMode=mode;buildGroupPicker();updateSubjects();});
+    }
+    function updateSubjects() {
+      const group=$('group').value;
+      const subjects=[...new Set(grants.filter(g=>g.group===group).map(g=>g.subject))]
+        .filter(subject=>subject!=='tafsir'||!grants.some(g=>g.group===group&&g.subject==='tafsir30'));
+      $('subject').replaceChildren();
+      for(const subject of subjects){
+        const available=subjectCourses[subject];
+        if(!available){option($('subject'),subject,names[subject]||subject);continue;}
+        const groupCourse=courseFromGroup(group);
+        const ownCourse=groupCourse?available.filter(course=>course<=groupCourse).at(-1):0;
+        const shown=groupCourse?available.filter(course=>course<=groupCourse):available;
+        for(const course of shown)option($('subject'),`${subject}@${course}`,`${names[subject]} — ${courseWords[course]} курс`);
+      }
+      updateLessons();
+    }
+    function clearResults(message) {
+      resultRequest++;
+      nextOffset=null;
+      $('results').replaceChildren();
+      $('more').hidden=true;
+      $('status').textContent=message;
+      $('journalError').textContent='';
+    }
+    function clearReport() {
+      reportRequest++;
+      personRequest++;
+      personRoster=[];
+      personReportCache.clear();
+      $('personSearch').value='';
+      $('personPicker').replaceChildren();
+      option($('personPicker'),'','Выберите человека');
+      $('personResults').replaceChildren();
+      $('personReport').hidden=true;
+      $('printPerson').hidden=true;
+      reportData=null;
+      activeReport=null;
+      analysisSummary=null;
+      $('openWeekly').setAttribute('aria-pressed','false');
+      $('openCumulative').setAttribute('aria-pressed','false');
+      $('openAnalysis').setAttribute('aria-pressed','false');
+      $('reportViews').hidden=true;
+      $('weeklyTable').replaceChildren();
+      $('cumulativeTables').replaceChildren();
+      $('unlinkedTable').replaceChildren();
+      $('unlinkedReport').hidden=true;
+      $('analysisReport').hidden=true;
+      $('analysisTable').replaceChildren();
+      $('analysisMissing').replaceChildren();
+      $('analysisStatus').textContent='';
+      $('reportStatus').textContent='';
+    }
+    async function updateLessons() {
+      const requestId=++lessonRequest;
+      const group=$('group').value,subject=$('subject').value;
+      const tafsir=isTafsir(subject);
+      $('subjectNotice').hidden=true;
+      $('subjectNotice').textContent='';
+      $('reportPanel').hidden=false;
+      $('reportPanel').classList.remove('single-report');
+      $('resultsCard').hidden=false;
+      $('openCumulative').hidden=false;
+      $('openAnalysis').hidden=!report3PilotGroups.has(group);
+      $('openWeekly').textContent='Отчёт №1 · по человеку';
+      $('lesson').replaceChildren();
+      option($('lesson'),'','Загрузка уроков…');
+      clearResults('Выберите урок, чтобы увидеть результаты.');
+      clearReport();
+      if(!group||!subject)return;
+      try {
+        const data=await request({action:'lessons',group,subject});
+        if(requestId!==lessonRequest)return;
+        $('lesson').replaceChildren();
+        option($('lesson'),'','Выберите урок');
+        const lessons=Array.isArray(data.lessons)?data.lessons:[];
+        lessons.sort((a,b)=>subject==='tafsirSurahs'
+          ? Number(a.number)-Number(b.number)
+          : isTafsir(subject) ? tafsirOrder(a,b) : Number(a.lesson_key)-Number(b.lesson_key));
+        for(const lesson of lessons){
+          const number=Number(lesson.number)||Number(lesson.lesson_key);
+          const label=isTafsir(subject)
+            ? tafsirLessonLabel(lesson)
+            : `${number} нче дәрес${lesson.lesson_title?' — '+lesson.lesson_title:''}`;
+          option($('lesson'),lesson.lesson_key,label);
+        }
+        if(!lessons.length)$('status').textContent='По этому предмету пока нет сданных работ.';
+      } catch(error) {
+        if(requestId!==lessonRequest)return;
+        $('lesson').replaceChildren();
+        option($('lesson'),'','Уроки не загрузились');
+        $('journalError').textContent=error.message;
+      }
+    }
+    $('loginForm').addEventListener('submit',async(event)=>{
+      event.preventDefault(); $('loginError').textContent='';
+      code=$('code').value.trim();
+      try {
+        const data=await request({action:'login'});
+        grants=data.grants;
+        currentTeacher=String(data.teacher||'').trim();
+        $('analysisTeacher').value=report3Supervisors.has(currentTeacher)?'':currentTeacher;
+        const nameParts=String(data.teacher||'').trim().split(/\s+/);
+        const shortName=nameParts.length>=2?`${nameParts[1]} ${nameParts[0]}`:String(data.teacher||'');
+        $('teacherName').textContent=`Ассаляму алейкум, ${shortName}!`;
+        $('journalCode').textContent=`Код журнала: ${code}`;
+        buildGroupPicker();
+        updateSubjects(); $('loginPanel').hidden=true; $('journalPanel').hidden=false; $('code').value='';
+      } catch(error) { code=''; $('loginError').textContent=error.message; }
+    });
+    $('group').addEventListener('change',updateSubjects);
+    $('subject').addEventListener('change',updateLessons);
+    $('lesson').addEventListener('change',()=>clearResults('Нәтиҗәләрне күрсәтү өчен төймәгә басыгыз.'));
+    $('logout').addEventListener('click',()=>{ code='';grants=[];currentTeacher='';lessonRequest++;clearResults('');clearReport();$('journalPanel').hidden=true;$('loginPanel').hidden=false; });
+    const line=(container,label,value)=>{ if(value===null||value===undefined||value==='')return; const p=document.createElement('p'); const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(String(value)));container.append(p); };
+    function addRow(row) {
+      const card=document.createElement('article');
+      const h=document.createElement('h3');h.textContent=row.student_name||'Имя не указано';card.append(h);
+      const date=row.submitted_at?new Date(row.submitted_at).toLocaleString('ru-RU'):'';
+      line(card,'Дата',date);line(card,'Урок',row.lesson_title||row.surah_title||row.lesson_id);
+      if(row.total!==null&&row.total!==undefined)line(card,'Результат',`${row.score ?? '—'} / ${row.total}${row.percent===null||row.percent===undefined?'':` (${row.percent}%)`}`);
+      if(row.open_answer||row.answer){
+        const written=document.createElement('div');written.className='written';
+        if(row.open_question)line(written,'Вопрос',row.open_question);
+        line(written,row.answer?'Текст работы':'Письменный ответ',row.answer||row.open_answer);
+        card.append(written);
+      }
+      $('results').append(card);
+    }
+    async function load(reset=true) {
+      if(!$('lesson').value){$('journalError').textContent='Сначала выберите урок.';return;}
+      const requestId=++resultRequest;
+      $('journalError').textContent='';$('status').textContent='Загрузка…';
+      if(reset){$('results').replaceChildren();nextOffset=0;}
+      try {
+        const data=await request({action:'list',group:$('group').value,subject:$('subject').value,lessonKey:$('lesson').value,offset:nextOffset});
+        if(requestId!==resultRequest)return;
+        for(const row of data.rows)addRow(row);
+        nextOffset=data.nextOffset;$('more').hidden=nextOffset===null;
+        $('status').textContent=$('results').childElementCount?`Записей по выбранному уроку: ${$('results').childElementCount}`:'По выбранному уроку пока нет записей.';
+      } catch(error) {if(requestId===resultRequest){$('status').textContent='';$('journalError').textContent=error.message;}}
+    }
+    $('load').addEventListener('click',()=>load(true));$('more').addEventListener('click',()=>load(false));
+
+    function reportCell(row,kind,value) {
+      const cell=document.createElement(kind);
+      if(kind==='th')cell.scope='col';
+      if(value instanceof Node)cell.append(value);else cell.textContent=String(value);
+      row.append(cell);
+      return cell;
+    }
+    let shortLabels = new Map();
+    function makeShortLabels(roster) {
+      const base = (person) => {
+        const parts=String(person.name||'').trim().split(/\s+/);
+        return parts.length>1 ? `${parts[0].slice(0,1)}. ${parts[1]}` : (parts[0]||'');
+      };
+      const counts=new Map();
+      for(const person of roster){const label=base(person).toLocaleLowerCase('ru');counts.set(label,(counts.get(label)||0)+1);}
+      return new Map(roster.map(person=>{
+        const parts=String(person.name||'').trim().split(/\s+/);
+        const label=base(person);
+        const disambiguated=counts.get(label.toLocaleLowerCase('ru'))>1&&parts[2] ? `${label} ${parts[2].slice(0,1)}.` : label;
+        return [person.code,disambiguated];
+      }));
+    }
+    function personCell(row,person) {
+      const cell=reportCell(row,'td','');
+      cell.className='person';
+      const name=document.createElement('span');name.className='identity-name';
+      name.textContent=shortLabels.get(person.code)||person.name;
+      cell.append(name);
+      const codeLine=document.createElement('span');codeLine.className='identity-code';
+      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
+    }
+    function reportTable(headings,people,makeCells,matrix=false) {
+      const wrap=document.createElement('div');wrap.className='report-table-wrap';
+      const table=document.createElement('table');table.className=`report-table${matrix?' matrix-table':''}`;
+      const thead=document.createElement('thead');const head=document.createElement('tr');
+      headings.forEach(heading=>reportCell(head,'th',heading));
+      thead.append(head);table.append(thead);
+      const tbody=document.createElement('tbody');
+      people.forEach((person)=>{
+        const row=document.createElement('tr');
+        reportCell(row,'td',person.number);
+        personCell(row,person);
+        makeCells(row,person);
+        tbody.append(row);
+      });
+      table.append(tbody);wrap.append(table);return wrap;
+    }
+    function unlinkedTable(entries,includeLesson) {
+      const wrap=document.createElement('div');wrap.className='report-table-wrap';
+      const table=document.createElement('table');table.className='report-table';
+      const head=document.createElement('tr');
+      for(const label of ['Имя, введённое в старом тесте',...(includeLesson?['Урок']:[]),'Лучший балл','Работ'])reportCell(head,'th',label);
+      const thead=document.createElement('thead');thead.append(head);table.append(thead);
+      const tbody=document.createElement('tbody');
+      for(const entry of entries){
+        const row=document.createElement('tr');
+        reportCell(row,'td',entry.entered_name).className='person';
+        if(includeLesson)reportCell(row,'td',entry.lesson_title).className='person';
+        reportCell(row,'td',`${entry.score}/${entry.total}`);
+        reportCell(row,'td',entry.attempts);
+        tbody.append(row);
+      }
+      table.append(tbody);wrap.append(table);return wrap;
+    }
+    const lessonNumber=(lesson,index)=>String(Number(lesson.number)||index+1);
+    function tafsirShortColumnLabel(lesson) {
+      const title=String(lesson.lesson_title||'').replace(/^\d+\s*нчы\s*җүз\s*·\s*/,'');
+      const match=/^(.*?)\s+сүрәсе(?:\s*·\s*(\d+)\s*нче\s*өлеш)?$/.exec(title);
+      if(!match)return title;
+      const name=match[1].replace(/^(Әл|Ән|Әш|Әт|Әр|Әд)[ -]/,'');
+      return name+(match[2]?' '+match[2]:'');
+    }
+    function cumulativeColumnLabel(lesson,index) {
+      const number=Number(lesson.number)||index+1;
+      if(isTafsir(reportData.subject))return tafsirShortColumnLabel(lesson);
+      if(reportData.subject!=='tafsirSurahs')return lessonNumber(lesson,index);
+      if(number===1)return 'Наба';
+      if(number<=5)return `Мульк ${number-1}`;
+      if(number<=11)return `Рахман ${number-5}`;
+      return `Ясин ${number-11}`;
+    }
+    const reportLabel=(lesson,index)=>isTafsir(reportData.subject)
+      ? (surahNumber(lesson.lesson_key)?tafsirLessonLabel(lesson):`${index+1}. ${lesson.lesson_title}`)
+      : `${Number(lesson.number)||index+1}-й урок — ${lesson.lesson_title}`;
+    function fillReportChoices() {
+      const lessons=reportData.lessons;
+      if(isTafsir(reportData.subject))lessons.sort(tafsirOrder);
+      const fallback=lessons[isTafsir(reportData.subject)||reportData.subject==='tafsirSurahs'?0:Math.min(7,lessons.length-1)]?.lesson_key||'';
+      for(const id of ['reportLesson','weekFrom','weekTo','analysisThrough','analysisLesson']){
+        $(id).replaceChildren();
+        lessons.forEach((lesson,index)=>option($(id),lesson.lesson_key,reportLabel(lesson,index)));
+      }
+      $('reportLesson').value=fallback;
+      $('weekFrom').value=lessons[0]?.lesson_key||'';
+      $('weekTo').value=lessons[lessons.length-1]?.lesson_key||'';
+      const completedKeys=new Set((reportData.best||[]).map(result=>result.lesson_key));
+      const latest=lessons.findLast(lesson=>completedKeys.has(lesson.lesson_key))||lessons[0];
+      $('analysisThrough').value=latest?.lesson_key||'';
+      $('analysisLesson').value=latest?.lesson_key||'';
+      const tafsir=isTafsir(reportData.subject);
+      $('weeklyTitle').textContent=tafsir?'Отчёт по одному тесту':'Отчёт по одному уроку';
+      $('weeklySelectLabel').textContent=tafsir?'Выберите тест':'Выберите урок';
+      for(const label of document.querySelectorAll('.rangeLabel'))label.textContent=tafsir
+        ? (label.parentElement.htmlFor==='weekFrom'?'С суры':'По суру')
+        : (label.parentElement.htmlFor==='weekFrom'?'С урока':'По урок');
+      reportPage=0;
+    }
+    function formatAttemptDate(value) {
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?'':date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    }
+    function renderAnalysis() {
+      if(!reportData||!$('analysisThrough').value)return;
+      analysisSummary=Report3.summarize(reportData,$('analysisThrough').value);
+      const summary=analysisSummary;
+      const selected=summary.rows.find(row=>row.lesson_key===$('analysisLesson').value)||summary.rows.at(-1);
+      if(selected)$('analysisLesson').value=selected.lesson_key;
+      const teacher=$('analysisTeacher').value.trim();
+      $('analysisMeta').textContent=[summary.group,teacher&&`Преподаватель: ${teacher}`,summary.subject,
+        `Учтено тестов: ${summary.rows.length}`,new Date().toLocaleDateString('ru-RU')].filter(Boolean).join(' · ');
+      const metrics=[
+        [summary.roster.length,'Учеников в группе'],
+        [summary.expected,'Ожидаемых результатов'],
+        [summary.perfect,'Результатов 100%'],
+        [summary.below,'Результатов ниже 100%'],
+        [summary.missing,'Нет результата'],
+        [summary.withoutGaps,'Прошли все выбранные тесты'],
+      ];
+      $('analysisMetrics').replaceChildren();
+      for(const [count,label] of metrics){
+        const box=document.createElement('div');box.className='analysis-metric';
+        const strong=document.createElement('strong');strong.textContent=String(count);
+        const span=document.createElement('span');span.textContent=label;
+        box.append(strong,span);$('analysisMetrics').append(box);
+      }
+      const wrap=$('analysisTable');wrap.replaceChildren();
+      const table=document.createElement('table');table.className='analysis-table';
+      const head=document.createElement('thead');const hr=document.createElement('tr');
+      for(const label of ['Тест','100%','Ниже 100%','Нет результата'])reportCell(hr,'th',label);
+      head.append(hr);table.append(head);
+      const body=document.createElement('tbody');
+      for(const row of summary.rows){
+        const tr=document.createElement('tr');
+        reportCell(tr,'td',`${row.index}. ${row.title}`);
+        reportCell(tr,'td',row.perfect);
+        reportCell(tr,'td',row.below);
+        reportCell(tr,'td',row.missing.length);
+        body.append(tr);
+      }
+      table.append(body);wrap.append(table);
+      const missing=$('analysisMissing');missing.replaceChildren();
+      if(!selected){
+        $('analysisMissingTitle').textContent='Нет результата';
+        missing.textContent='В отчёте №2 пока нет тестов для анализа.';
+      }else{
+        $('analysisMissingTitle').textContent=`Нет результата: ${selected.index}. ${selected.title} · ${selected.missing.length}`;
+        if(!selected.missing.length){missing.textContent='Все ученики прошли этот тест.';}
+        else{
+          const list=document.createElement('ol');list.className='analysis-missing';
+          for(const person of selected.missing){
+            const item=document.createElement('li');item.textContent=person.name;
+            const code=document.createElement('small');code.textContent=` · код ${person.code}`;
+            item.append(code);list.append(item);
+          }
+          missing.append(list);
+        }
+      }
+      const unlinked=Array.isArray(reportData.unmatchedLegacy)?reportData.unmatchedLegacy:[];
+      $('analysisStatus').textContent=unlinked.length
+        ? 'В отчёте №2 есть старые работы без кода ученика. Они не отнесены к пофамильному списку.'
+        : '';
+    }
+    function checkedAnalysisTeacher() {
+      const teacher=$('analysisTeacher').value.trim();
+      if(!teacher){$('analysisStatus').textContent='Укажите преподавателя для готового отчёта.';$('analysisTeacher').focus();return ''}
+      return teacher;
+    }
+    function renderReport() {
+      if(!reportData)return;
+      const roster=reportData.roster,lessons=reportData.lessons;
+      const best=new Map(reportData.best.map(item=>[`${item.code}|${item.lesson_key}`,item]));
+      const attempts=new Map();
+      for(const item of reportData.attempts||[]){
+        const key=`${item.code}|${item.lesson_key}`;
+        if(!attempts.has(key))attempts.set(key,[]);
+        attempts.get(key).push(item);
+      }
+      const unlinked=Array.isArray(reportData.unmatchedLegacy)?reportData.unmatchedLegacy:[];
+      const group=reportData.group,subject=reportData.displaySubject||names[reportData.subject]||reportData.subject;
+      const stamp=new Date().toLocaleDateString('ru-RU');
+      shortLabels=makeShortLabels(roster);
+      $('reportViews').hidden=false;
+      $('weeklyReport').hidden=activeReport!=='weekly';
+      $('personReport').hidden=true;
+      $('cumulativeReport').hidden=activeReport!=='cumulative';
+      $('analysisReport').hidden=activeReport!=='analysis';
+      if(activeReport==='analysis')renderAnalysis();
+      const selected=lessons.find(lesson=>lesson.lesson_key===$('reportLesson').value);
+      $('weeklyTable').replaceChildren();
+      if(selected){
+        let completed=0,attemptCount=0;
+        const table=reportTable(['№','Ученик','Все попытки'],roster,(row,person)=>{
+          const list=attempts.get(`${person.code}|${selected.lesson_key}`)||[];
+          const cell=reportCell(row,'td','');
+          if(!list.length){cell.textContent='—';cell.className='no-attempt';return;}
+          completed++;attemptCount+=list.length;
+          const stack=document.createElement('div');stack.className='attempt-list';
+          list.forEach((attempt,index)=>{
+            const line=document.createElement('span');line.className='attempt';
+            const score=document.createElement('strong');score.textContent=`${index+1}. ${attempt.score}/${attempt.total}`;
+            line.append(score);
+            const when=formatAttemptDate(attempt.submitted_at);
+            if(when){const time=document.createElement('time');time.textContent=` · ${when}`;line.append(time);}
+            stack.append(line);
+          });
+          cell.append(stack);
+        });
+        table.querySelector('table').classList.add('weekly-table');
+        $('weeklyTable').append(table);
+        $('weeklyMeta').textContent=`${group} · ${subject} · ${selected.lesson_title} · ${stamp} · Прошли: ${completed} из ${roster.length} · Попыток: ${attemptCount}`;
+        const unresolved=unlinked.filter(item=>item.lesson_key===selected.lesson_key);
+        $('weeklyLegacy').hidden=!unresolved.length;
+        if(unresolved.length)$('weeklyLegacy').textContent=`Старых работ без кода: ${unresolved.reduce((sum,item)=>sum+item.attempts,0)}. См. ниже.`;
+      }
+      const from=Math.max(0,lessons.findIndex(item=>item.lesson_key===$('weekFrom').value));
+      const to=Math.max(from,lessons.findIndex(item=>item.lesson_key===$('weekTo').value));
+      const range=lessons.slice(from,to+1);
+      const pages=Math.max(1,Math.ceil(range.length/4));
+      reportPage=Math.min(reportPage,pages-1);
+      $('cumulativeMeta').textContent=`${group} · ${subject} · ${stamp} · ${roster.length} человек · ${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+1}–${to+1}`;
+      const tables=$('cumulativeTables');tables.replaceChildren();
+      for(let start=0;start<range.length;start+=4){
+        const chunk=range.slice(start,start+4);
+        const sheet=document.createElement('div');sheet.className=`report-sheet${start/4===reportPage?' current':''}`;
+        const heading=document.createElement('h4');heading.textContent=`${isTafsir(reportData.subject)?'Суры':'Уроки'} ${from+start+1}–${from+start+chunk.length}`;sheet.append(heading);
+        sheet.append(reportTable(['№','Ученик',...chunk.map((lesson,i)=>cumulativeColumnLabel(lesson,from+start+i))],roster,(row,person)=>{
+          for(const lesson of chunk){
+            const result=best.get(`${person.code}|${lesson.lesson_key}`);
+            reportCell(row,'td',result?`${result.score}/${result.total}`:'—');
+          }
+        },true));
+        const legend=document.createElement('p');legend.className='report-key';
+        legend.classList.add('print-meta');
+        legend.textContent=chunk.map((lesson,i)=>`${cumulativeColumnLabel(lesson,from+start+i)} — ${lesson.lesson_title}`).join(' · ');
+        sheet.append(legend);tables.append(sheet);
+      }
+      $('weekPager').hidden=pages<=1;
+      $('weekPrev').disabled=reportPage===0;
+      $('weekNext').disabled=reportPage>=pages-1;
+      const pageStart=from+reportPage*4+1;
+      $('weekPageLabel').textContent=`${isTafsir(reportData.subject)?'Суры':'Уроки'} ${pageStart}–${Math.min(to+1,pageStart+3)} из ${from+1}–${to+1}`;
+      $('unlinkedReport').hidden=!unlinked.length;
+      $('unlinkedTable').replaceChildren();
+      if(unlinked.length){
+        $('unlinkedTitle').textContent=`Старые работы без кода: ${reportData.unmatchedLegacyCount||unlinked.length}`;
+        const lessonOrder=new Map(lessons.map((lesson,index)=>[lesson.lesson_key,index]));
+        const sorted=[...unlinked].sort((a,b)=>(lessonOrder.get(a.lesson_key)||0)-(lessonOrder.get(b.lesson_key)||0)
+          ||a.entered_name.localeCompare(b.entered_name,'ru'));
+        $('unlinkedTable').append(unlinkedTable(sorted,true));
+      }
+      $('reportStatus').textContent='';
+    }
+    function personSubjects(group) {
+      const subjects=[...new Set(grants.filter(grant=>grant.group===group).map(grant=>grant.subject))];
+      return subjects.filter(subject=>names[subject]&&subject!=='vagaz'
+        &&(subject!=='tafsir'||!subjects.includes('tafsir30')));
+    }
+    function fillPersonPicker() {
+      const chosen=$('personPicker').value;
+      const search=$('personSearch').value.trim().toLocaleLowerCase('ru');
+      $('personPicker').replaceChildren();
+      option($('personPicker'),'','Выберите человека');
+      for(const person of personRoster)if(!search||`${person.name} ${person.code}`.toLocaleLowerCase('ru').includes(search))
+        option($('personPicker'),person.code,`${person.name} · код ${person.code}`);
+      if([...$('personPicker').options].some(item=>item.value===chosen))$('personPicker').value=chosen;
+    }
+    async function buildPersonReport() {
+      const group=$('group').value;
+      if(!group){$('reportStatus').textContent='Сначала выберите группу.';return;}
+      activeReport='person';
+      const requestId=++reportRequest;
+      personRequest++;
+      $('openWeekly').setAttribute('aria-pressed','true');
+      $('openCumulative').setAttribute('aria-pressed','false');
+      $('openAnalysis').setAttribute('aria-pressed','false');
+      $('reportViews').hidden=false;
+      $('weeklyReport').hidden=true;
+      $('cumulativeReport').hidden=true;
+      $('analysisReport').hidden=true;
+      $('unlinkedReport').hidden=true;
+      $('personReport').hidden=false;
+      $('personResults').replaceChildren();
+      $('printPerson').hidden=true;
+      $('reportStatus').textContent='Загружаю список людей…';
+      try {
+        if(!personRoster.length){
+          const subjects=personSubjects(group);
+          if(!subjects.length)throw new Error('Для этой группы пока нет предметов с отчётом.');
+          const data=await request({action:'report',group,subject:subjects[0]});
+          if(requestId!==reportRequest||activeReport!=='person')return;
+          personRoster=Array.isArray(data.roster)?data.roster:[];
+          if(data.subject===subjects[0])personReportCache.set(`${group}|${subjects[0]}`,data);
+        }
+        fillPersonPicker();
+        if($('personPicker').value){await loadPersonResults();return;}
+        $('reportStatus').textContent=personRoster.length
+          ? `Выберите человека из списка (${personRoster.length}).`
+          : 'В этой группе пока нет списка людей.';
+      } catch(error) {
+        if(requestId===reportRequest)$('reportStatus').textContent=error.message;
+      }
+    }
+    async function loadPersonResults() {
+      const personCode=$('personPicker').value;
+      const person=personRoster.find(item=>item.code===personCode);
+      const requestId=++personRequest;
+      $('personResults').replaceChildren();
+      $('printPerson').hidden=true;
+      if(!person){$('reportStatus').textContent='Выберите человека.';return;}
+      const group=$('group').value;
+      const subjects=personSubjects(group);
+      const results=[];
+      const errors=[];
+      $('reportStatus').textContent='Собираю работы по всем предметам…';
+      for(let start=0;start<subjects.length;start+=3){
+        const batch=subjects.slice(start,start+3);
+        const settled=await Promise.allSettled(batch.map(async subject=>{
+          const key=`${group}|${subject}`;
+          if(!personReportCache.has(key))personReportCache.set(key,await request({action:'report',group,subject}));
+          return personReportCache.get(key);
+        }));
+        if(requestId!==personRequest||activeReport!=='person')return;
+        settled.forEach((result,index)=>result.status==='fulfilled'
+          ? results.push({subject:batch[index],data:result.value})
+          : errors.push(`${names[batch[index]]||batch[index]}: ${result.reason.message||'не загрузилось'}`));
+        $('reportStatus').textContent=`Загружено предметов: ${Math.min(start+3,subjects.length)} из ${subjects.length}…`;
+      }
+      if(requestId!==personRequest||activeReport!=='person')return;
+      renderPersonResults(person,results,errors);
+    }
+    const shortTafsirTitle=(title)=>String(title||'').replace(/^\s*\d+\s*нчы җүз\s*·\s*/u,'').replace(/\s+сүрәсе(?=\s|$)/iu,'').replace(/\s*·\s*(\d+)\s*нче өлеш/iu,' · $1');
+    function renderPersonResults(person,results,errors) {
+      const output=$('personResults');
+      output.replaceChildren();
+      const columns=[];
+      let attemptCount=0;
+      for(const {subject,data} of results){
+        const attempts=(data.attempts||[]).filter(item=>String(item.code)===String(person.code));
+        attemptCount+=attempts.length;
+        const byCourse=new Map();
+        for(const lesson of data.lessons||[]){
+          const course=subjectCourses[subject]?Number(lesson.course)||courseFromGroup($('group').value)||1:0;
+          if(!byCourse.has(course))byCourse.set(course,[]);
+          byCourse.get(course).push(lesson);
+        }
+        for(const [course,lessons] of byCourse){
+          const orderedLessons=subject==='tafsir29'
+            ? [...lessons].sort(tafsirOrder).map((lesson,index)=>({...lesson,number:index+1}))
+            : lessons;
+          const latest=new Map();
+          const keys=new Set(orderedLessons.map(item=>String(item.lesson_key)));
+          for(const item of attempts){
+            const key=String(item.lesson_key);
+            if(!keys.has(key))continue;
+            const old=latest.get(key);
+            if(!old||String(item.submitted_at||'')>=String(old.submitted_at||''))latest.set(key,item);
+          }
+          columns.push({
+            title:(names[subject]||subject)+(course?' · '+course+' курс':''),
+            lessons:orderedLessons,latest,subject,course
+          });
+        }
+      }
+      const lessonCount=columns.reduce((count,column)=>count+column.latest.size,0);
+      const summary=document.createElement('div');summary.className='person-summary';
+      const title=document.createElement('strong');title.textContent=person.name;summary.append(title);
+      const info=document.createElement('div');
+      info.textContent=`${$('group').value} · Код ${person.code} · Пройдено тестов: ${lessonCount} · Попыток: ${attemptCount}`;
+      summary.append(info);output.append(summary);
+      if(errors.length){
+        const caution=document.createElement('p');caution.className='report-alert';
+        caution.textContent='Отчёт загружен не полностью: '+errors.join('; ');
+        output.append(caution);
+      }
+      if(!columns.length){
+        const none=document.createElement('p');none.className='report-alert';
+        none.textContent='По выбранному человеку пока нет доступных предметов.';
+        output.append(none);
+        $('printPerson').hidden=true;
+        $('reportStatus').textContent=errors.length?'Отчёт неполный.':'Нет доступных предметов.';
+        return;
+      }
+      const chips=document.createElement('div');chips.className='person-chips';
+      for(const column of columns){
+        if(!column.latest.size)continue;
+        const button=document.createElement('button');button.type='button';
+        button.textContent=`${column.title} · ${column.latest.size}`;
+        button.addEventListener('click',()=>{
+          const numbers=column.lessons.filter(item=>column.latest.has(String(item.lesson_key)))
+            .map(item=>column.course&&column.subject==='fiqh'&&column.course===2
+              ?Number(item.number)>25?Number(item.number)-25:Number(item.number)
+              :Number(item.number));
+          if(numbers.length)drawPage(Math.floor((Math.min(...numbers)-1)/25));
+          const index=columns.indexOf(column);
+          const heading=grid.querySelectorAll('thead th')[index+1+Math.floor(index/4)];
+          if(heading)grid.scrollLeft=Math.max(0,heading.offsetLeft-grid.clientWidth/3);
+        });
+        chips.append(button);
+      }
+      output.append(chips);
+      const max=Math.max(25,...columns.flatMap(column=>column.lessons.map(item=>
+        column.course&&column.subject==='fiqh'&&column.course===2&&Number(item.number)>25
+          ?Number(item.number)-25:Number(item.number)||0)));
+      const pages=Math.ceil(max/25);
+      const pagination=document.createElement('div');pagination.className='person-pages';
+      output.append(pagination);
+      const grid=document.createElement('div');grid.className='person-results-grid';
+      output.append(grid);
+      function drawPage(page){
+        const selected=Math.max(0,Math.min(page,pages-1));
+        pagination.replaceChildren();
+        if(pages>1)for(let index=0;index<pages;index++){
+          const button=document.createElement('button');button.type='button';
+          button.textContent=`${index*25+1}–${Math.min((index+1)*25,max)}`;
+          if(index===selected)button.setAttribute('aria-current','page');
+          button.addEventListener('click',()=>drawPage(index));
+          pagination.append(button);
+        }
+        grid.replaceChildren();
+        const table=document.createElement('table');
+        const repeats=Math.floor((columns.length-1)/4);
+        table.style.minWidth=columns.length>4||columns.some(column=>isTafsir(column.subject))?`${62+columns.reduce((width,column)=>width+(isTafsir(column.subject)?190:108),0)+repeats*52}px`:'100%';
+        const thead=document.createElement('thead'),head=document.createElement('tr');
+        const first=document.createElement('th');first.scope='col';first.textContent='Урок';head.append(first);
+        columns.forEach((column,index)=>{
+          const cell=document.createElement('th');cell.scope='col';cell.textContent=column.title;head.append(cell);
+          if((index+1)%4===0&&index<columns.length-1){
+            const repeat=document.createElement('th');repeat.scope='col';repeat.className='lesson-repeat';
+            repeat.textContent='Урок';head.append(repeat);
+          }
+        });
+        thead.append(head);table.append(thead);
+        const body=document.createElement('tbody');
+        for(let number=selected*25+1;number<=Math.min((selected+1)*25,max);number++){
+          const row=document.createElement('tr');
+          const label=document.createElement('th');label.scope='row';label.textContent=String(number).padStart(2,'0');
+          row.append(label);
+          columns.forEach((column,index)=>{
+            const cell=document.createElement('td');
+            const lesson=column.lessons.find(item=>{
+              const lessonNumber=column.course&&column.subject==='fiqh'&&column.course===2&&Number(item.number)>25
+                ?Number(item.number)-25:Number(item.number);
+              return lessonNumber===number;
+            });
+            const result=lesson?column.latest.get(String(lesson.lesson_key)):null;
+            if(!lesson){cell.className='unavailable';cell.textContent='·';}
+            else{
+              if(isTafsir(column.subject)){
+                cell.classList.add('tafsir-cell');
+                const name=document.createElement('span');name.className='tafsir-lesson-name';
+                name.textContent=shortTafsirTitle(lesson.lesson_title);cell.append(name);
+              }
+              const score=document.createElement('span');score.className='tafsir-lesson-score';
+              if(result){
+                cell.classList.add('done');score.textContent=`${result.score}/${result.total}`;
+                cell.title=`${lesson.lesson_title||''} · ${String(result.submitted_at||'').slice(0,10)}`;
+              }else{cell.classList.add('pending');score.textContent='—';cell.title=lesson.lesson_title||'';}
+              cell.append(score);
+            }
+            row.append(cell);
+            if((index+1)%4===0&&index<columns.length-1){
+              const repeat=document.createElement('th');repeat.scope='row';repeat.className='lesson-repeat';
+              repeat.textContent=String(number).padStart(2,'0');row.append(repeat);
+            }
+          });
+          body.append(row);
+        }
+        table.append(body);grid.append(table);
+      }
+      drawPage(0);
+      $('printPerson').hidden=Boolean(errors.length);
+      $('reportStatus').textContent=errors.length
+        ? 'Отчёт неполный: '+errors.join('; ')
+        : `Готово: ${person.name} · ${lessonCount} тестов, ${attemptCount} попыток.`;
+    }
+    async function buildReport(kind) {
+      personRequest++;
+      $('personReport').hidden=true;
+      const group=$('group').value,subject=$('subject').value;
+      if(!group||!subject){$('reportStatus').textContent='Сначала выберите группу и предмет.';return;}
+      activeReport=kind;
+      $('openWeekly').setAttribute('aria-pressed',String(kind==='weekly'));
+      $('openCumulative').setAttribute('aria-pressed',String(kind==='cumulative'));
+      $('openAnalysis').setAttribute('aria-pressed',String(kind==='analysis'));
+      if(reportData){renderReport();return;}
+      const requestId=++reportRequest;
+      $('reportViews').hidden=true;
+      $('reportStatus').textContent='Составляю отчёт…';
+      try {
+        const data=await request({action:'report',group,subject});
+        if(requestId!==reportRequest)return;
+        data.displaySubject=$('subject').selectedOptions[0]?.textContent||'';
+        reportData=data;fillReportChoices();renderReport();
+      } catch(error) {
+        if(requestId===reportRequest)$('reportStatus').textContent=error.message;
+      }
+    }
+    function printReport(kind) {
+      document.body.dataset.printMode=kind;
+      window.print();
+    }
+    window.addEventListener('afterprint',()=>{delete document.body.dataset.printMode;});
+    $('openWeekly').addEventListener('click',buildPersonReport);
+    $('openCumulative').addEventListener('click',()=>buildReport('cumulative'));
+    $('openAnalysis').addEventListener('click',()=>buildReport('analysis'));
+    $('analysisThrough').addEventListener('change',renderReport);
+    $('analysisLesson').addEventListener('change',renderAnalysis);
+    $('analysisTeacher').addEventListener('input',()=>{if(activeReport==='analysis')renderAnalysis();});
+    $('copyAnalysis').addEventListener('click',async()=>{
+      const teacher=checkedAnalysisTeacher();if(!teacher||!analysisSummary)return;
+      try{
+        await navigator.clipboard.writeText(Report3.copyText(analysisSummary,$('analysisLesson').value,teacher));
+        $('analysisStatus').textContent='Список скопирован.';
+      }catch(error){$('analysisStatus').textContent='Не удалось скопировать. Попробуйте скачать Excel.';}
+    });
+    $('downloadAnalysis').addEventListener('click',()=>{
+      const teacher=checkedAnalysisTeacher();if(!teacher||!analysisSummary)return;
+      const file=Report3.workbook(analysisSummary,teacher);
+      const url=URL.createObjectURL(file);
+      const link=document.createElement('a');link.href=url;
+      link.download=`otchet-3-${$('group').value==='1 курс — 6 группа'?'kurs-1-gruppa-6':'kum-gruppa-8'}.xlsx`;
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      $('analysisStatus').textContent='Файл Excel подготовлен.';
+    });
+    $('printAnalysis').addEventListener('click',()=>{
+      const teacher=checkedAnalysisTeacher();if(!teacher||!analysisSummary)return;
+      renderAnalysis();printReport('analysis');
+    });
+    $('reportLesson').addEventListener('change',renderReport);
+    $('weekFrom').addEventListener('change',()=>{
+      if($('weekFrom').selectedIndex>$('weekTo').selectedIndex)$('weekTo').selectedIndex=$('weekFrom').selectedIndex;
+      reportPage=0;renderReport();
+    });
+    $('weekTo').addEventListener('change',()=>{
+      if($('weekTo').selectedIndex<$('weekFrom').selectedIndex)$('weekFrom').selectedIndex=$('weekTo').selectedIndex;
+      reportPage=0;renderReport();
+    });
+    $('weekPrev').addEventListener('click',()=>{reportPage=Math.max(0,reportPage-1);renderReport();});
+    $('weekNext').addEventListener('click',()=>{reportPage++;renderReport();});
+    $('printWeekly').addEventListener('click',()=>printReport('weekly'));
+    $('printPerson').addEventListener('click',()=>printReport('person'));
+    $('personSearch').addEventListener('input',fillPersonPicker);
+    $('personPicker').addEventListener('change',loadPersonResults);
+    $('printCumulative').addEventListener('click',()=>printReport('cumulative'));
+  </script>
+</body>
+</html>
+
+
