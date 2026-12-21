@@ -252,7 +252,7 @@
             <div class="actions"><button id="printCumulative" class="secondary" type="button">Распечатать накопительный отчёт</button></div>
             <div id="analysisActions" class="actions" hidden>
               <button id="copyAnalysis" type="button">Скопировать список</button>
-              <button id="downloadAnalysis" class="secondary" type="button">Скачать Excel</button>
+              <button id="downloadAnalysis" class="secondary" type="button" hidden>Скачать Excel</button>
               <button id="printAnalysis" class="secondary" type="button">Распечатать</button>
             </div>
             <p id="analysisStatus" class="muted" role="status"></p>
@@ -566,8 +566,8 @@
       const name=document.createElement('span');name.className='identity-name';
       name.textContent=shortLabels.get(person.code)||person.name;
       cell.append(name);
-      const codeLine=document.createElement('span');codeLine.className='identity-code';
-      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);
+      if(activeReport!=='analysis'){const codeLine=document.createElement('span');codeLine.className='identity-code';
+      codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);}
     }
     function reportTable(headings,people,makeCells,matrix=false) {
       const wrap=document.createElement('div');wrap.className='report-table-wrap';
@@ -1006,9 +1006,9 @@
     $('copyAnalysis').addEventListener('click',async()=>{
       if(!analysisSummary)return;
       try{
-        await navigator.clipboard.writeText(Report3.matrixText(analysisSummary));
-        $('analysisStatus').textContent='Список скопирован.';
-      }catch(error){$('analysisStatus').textContent='Не удалось скопировать. Попробуйте скачать Excel.';}
+        await navigator.clipboard.writeText(codeLine.textContent=`Код ${person.code}`;cell.append(codeLine);});
+        $('analysisStatus').textContent='Список скопирован без кодов.';
+      }catch(error){$('analysisStatus').textContent='Не удалось скопировать список.';}
     });
     $('downloadAnalysis').addEventListener('click',()=>{
       if(!analysisSummary)return;
