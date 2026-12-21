@@ -81,7 +81,9 @@
       `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join('')}</cols>`;
     const data = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, colIndex) => {
       if (value === null || value === undefined || value === '') return '';
-      const col = String.fromCharCode(65 + colIndex);
+      let col = '';
+      for (let n = colIndex + 1; n > 0; n = Math.floor((n - 1) / 26))
+        col = String.fromCharCode(65 + (n - 1) % 26) + col;
       const address = `${col}${rowIndex + 1}`;
       if (typeof value === 'number') return `<c r="${address}"><v>${value}</v></c>`;
       return `<c r="${address}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
