@@ -77,6 +77,9 @@
     .missing-table th:nth-child(2) { width:40%; }
     .missing-table th:nth-child(3),.missing-table td:nth-child(3) { text-align:left; }
     .missing-table th,.missing-table td { padding:12px 9px; overflow-wrap:anywhere; }
+    .report-table.missing-table tbody td { padding:14px 7px; border-bottom:8px solid #fff; }
+    .report-table.missing-table tbody td:first-child { font-size:20px; font-weight:900; color:#7a2525; }
+    .missing-table .identity-name { font-weight:800; }
     .missing-cell { line-height:1.8; }
     .missing-chip { display:inline-flex; align-items:center; gap:5px; margin:3px 6px 3px 0; padding:2px 9px 2px 5px; border:1px solid #e6b3b3; border-radius:999px; background:#fff1f1; color:#7a2525; font-weight:800; white-space:normal; }
     .missing-icon { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:none; border-radius:50%; background:#bc3030; color:white; font-size:20px; line-height:1; }
@@ -723,8 +726,8 @@
       if(activeReport==='analysis'){
         $('weekPager').hidden=true;
         const sheet=document.createElement('div');sheet.className='report-sheet current';
-        const heading=document.createElement('h4');heading.textContent=isTafsir(reportData.subject)?'Какие суры не пройдены':'Каких уроков нет';sheet.append(heading);
-        const table=reportTable(['№','Ученик',isTafsir(reportData.subject)?'Не пройдены суры':'Нет уроков'],visibleRoster,(row,person)=>{
+        const heading=document.createElement('h4');heading.textContent=isTafsir(reportData.subject)?'Не пройдены тесты по сурам':'Не пройдены тесты по урокам';sheet.append(heading);
+        const table=reportTable(['№','Ученик',isTafsir(reportData.subject)?'Не пройдены суры':'Нет тестов по урокам'],visibleRoster,(row,person)=>{
           const cell=reportCell(row,'td','');cell.className='missing-cell';
           range.forEach((lesson,index)=>{
             if(best.has(person.code+'|'+lesson.lesson_key))return;
@@ -1032,14 +1035,14 @@
       const completed=new Set(reportData.best.map(item=>item.code+'|'+item.lesson_key));
       const range=reportData.lessons.slice(analysisSummary.from,analysisSummary.to+1);
       const from=analysisSummary.from;
-      const lines=[isTafsir(reportData.subject)?'Какие суры не пройдены:':'Каких уроков нет:'];
+      const lines=[isTafsir(reportData.subject)?'Не пройдены тесты по сурам:':'Не пройдены тесты по урокам:'];
       for(const person of analysisSummary.roster){
         const missing=range.flatMap((lesson,index)=>completed.has(person.code+'|'+lesson.lesson_key)?[]:[cumulativeColumnLabel(lesson,from+index)]);
-        lines.push(person.number+'. '+(shortLabels.get(person.code)||person.name)+' — '+missing.join(', '));
+        lines.push('№ '+person.number+'. '+(shortLabels.get(person.code)||person.name)+' — '+missing.join(', '));
       }
       if(!analysisSummary.roster.length)lines.push('Все ученики прошли выбранные тесты.');
       try{
-        await navigator.clipboard.writeText(lines.join('\n'));
+        await navigator.clipboard.writeText(lines.join('\n\n'));
         $('analysisStatus').textContent='Скопирован список недостающих уроков без кодов.';
       }catch(error){$('analysisStatus').textContent='Не удалось скопировать список.';}
     });
