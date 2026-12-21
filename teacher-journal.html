@@ -81,6 +81,9 @@
     .report-table.missing-table tbody td:first-child { font-size:20px; font-weight:900; color:#7a2525; }
     .missing-table .identity-name { font-weight:800; }
     .missing-cell { line-height:1.8; }
+    .copy-card { margin-top:20px; padding:16px; border:2px solid var(--line); border-radius:14px; background:#f6faf8; }
+    .copy-card label { margin:0 0 10px; }
+    .copy-card textarea { display:block; width:100%; min-height:260px; padding:14px; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; font-size:18px; line-height:1.5; resize:vertical; }
     .missing-chip { display:inline-flex; align-items:center; gap:5px; margin:3px 6px 3px 0; padding:2px 9px 2px 5px; border:1px solid #e6b3b3; border-radius:999px; background:#fff1f1; color:#7a2525; font-weight:800; white-space:normal; }
     .missing-icon { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:none; border-radius:50%; background:#bc3030; color:white; font-size:20px; line-height:1; }
     .identity-name { display:block; font-weight:400; line-height:1.25; }
@@ -266,6 +269,11 @@
               <button id="printAnalysis" class="secondary" type="button">Распечатать</button>
             </div>
             <p id="analysisStatus" class="muted" role="status"></p>
+            <div id="analysisCopyCard" class="copy-card" hidden>
+              <label for="analysisCopyText">Текст для MAX</label>
+              <textarea id="analysisCopyText" readonly rows="8" aria-label="Текст для MAX"></textarea>
+              <p class="hint">Этот текст можно выделить и скопировать вручную.</p>
+            </div>
           </section>
         </div>
       </div>
@@ -762,6 +770,8 @@
         const pageStart=from+reportPage*4+1;
         $('weekPageLabel').textContent=(isTafsir(reportData.subject)?'Суры':'Уроки')+' '+pageStart+'–'+Math.min(to+1,pageStart+3)+' из '+(from+1)+'–'+(to+1);
       }
+      $('analysisCopyCard').hidden=activeReport!=='analysis';
+      $('analysisCopyText').value=activeReport==='analysis'?buildAnalysisCopyText():'';
       $('reportStatus').textContent='';
     }
     function personSubjects(group) {
@@ -1030,8 +1040,8 @@
       $('reportStatus').textContent='';
       $('resultsCard').scrollIntoView({behavior:'smooth',block:'start'});
     });
-    $('copyAnalysis').addEventListener('click',async()=>{
-      if(!analysisSummary)return;
+    function buildAnalysisCopyText(){
+      if(!analysisSummary||!reportData)return '';
       const completed=new Set(reportData.best.map(item=>item.code+'|'+item.lesson_key));
       const range=reportData.lessons.slice(analysisSummary.from,analysisSummary.to+1);
       const from=analysisSummary.from;
@@ -1049,10 +1059,18 @@
         lines.push('№ '+person.number+'. '+(shortLabels.get(person.code)||person.name)+' — '+missing.join(', '));
       }
       if(!analysisSummary.roster.length)lines.push('Все ученики прошли выбранные тесты.');
-      try{
-        await navigator.clipboard.writeText(lines.join('\n\n'));
-        $('analysisStatus').textContent='Скопирован список недостающих уроков без кодов.';
-      }catch(error){$('analysisStatus').textContent='Не удалось скопировать список.';}
+      return lines.join('\n\n');
+    }
+    $('copyAnalysis').addEventListener('click',async()=>{
+      if(!analysisSummary)return;
+      const field=$('analysisCopyText');
+      field.focus();field.select();
+      let copied=false;
+      try{if(document.execCommand)copied=Boolean(document.execCommand('copy'));}catch(error){}
+      try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(field.value);copied=true;}}catch(error){}
+      $('analysisStatus').textContent=copied
+        ? 'Текст скопирован. Его также можно выделить ниже.'
+        : 'Не удалось автоматически скопировать. Выделите текст ниже долгим нажатием.';
     });
     $('printAnalysis').addEventListener('click',()=>{
       if(!analysisSummary)return;
