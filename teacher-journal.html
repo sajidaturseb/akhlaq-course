@@ -1035,7 +1035,7 @@
       const completed=new Set(reportData.best.map(item=>item.code+'|'+item.lesson_key));
       const range=reportData.lessons.slice(analysisSummary.from,analysisSummary.to+1);
       const from=analysisSummary.from;
-      const lines=[isTafsir(reportData.subject)?'Не пройдены тесты по сурам:':'Не пройдены тесты по урокам:'];
+      const lines=['Предмет: '+(reportData.displaySubject||names[reportData.subject]||reportData.subject),isTafsir(reportData.subject)?'Не пройдены тесты по сурам:':'Не пройдены тесты по урокам:'];
       for(const person of analysisSummary.roster){
         const missing=range.flatMap((lesson,index)=>completed.has(person.code+'|'+lesson.lesson_key)?[]:[cumulativeColumnLabel(lesson,from+index)]);
         lines.push('№ '+person.number+'. '+(shortLabels.get(person.code)||person.name)+' — '+missing.join(', '));
