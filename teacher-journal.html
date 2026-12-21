@@ -1035,7 +1035,15 @@
       const completed=new Set(reportData.best.map(item=>item.code+'|'+item.lesson_key));
       const range=reportData.lessons.slice(analysisSummary.from,analysisSummary.to+1);
       const from=analysisSummary.from;
-      const lines=['Предмет: '+(reportData.displaySubject||names[reportData.subject]||reportData.subject),isTafsir(reportData.subject)?'Не пройдены тесты по сурам:':'Не пройдены тесты по урокам:'];
+      const surahReport=isTafsir(reportData.subject)||reportData.subject==='tafsirSurahs';
+      const firstLabel=range.length?cumulativeColumnLabel(range[0],from):String(from+1);
+      const lastLabel=range.length?cumulativeColumnLabel(range[range.length-1],analysisSummary.to):String(analysisSummary.to+1);
+      const selectedRange=firstLabel===lastLabel?firstLabel:firstLabel+(surahReport?' — ':'–')+lastLabel;
+      const lines=[
+        'Предмет: '+(reportData.displaySubject||names[reportData.subject]||reportData.subject),
+        (surahReport?'Выбраны суры: ':'Выбраны уроки: ')+selectedRange,
+        surahReport?'Не пройдены тесты по сурам:':'Не пройдены тесты по урокам:'
+      ];
       for(const person of analysisSummary.roster){
         const missing=range.flatMap((lesson,index)=>completed.has(person.code+'|'+lesson.lesson_key)?[]:[cumulativeColumnLabel(lesson,from+index)]);
         lines.push('№ '+person.number+'. '+(shortLabels.get(person.code)||person.name)+' — '+missing.join(', '));
