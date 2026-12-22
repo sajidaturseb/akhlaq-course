@@ -858,7 +858,7 @@
           byCourse.get(course).push(lesson);
         }
         for(const [course,lessons] of byCourse){
-          const orderedLessons=subject==='tafsir29'
+          const orderedLessons=isTafsir(subject)
             ? [...lessons].sort(tafsirOrder).map((lesson,index)=>({...lesson,number:index+1}))
             : lessons;
           const latest=new Map();
