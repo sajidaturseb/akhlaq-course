@@ -867,7 +867,7 @@
             const key=String(item.lesson_key);
             if(!keys.has(key))continue;
             const old=latest.get(key);
-            if(!old||String(item.submitted_at||'')>=String(old.submitted_at||''))latest.set(key,item);
+            const winner=(data.best||[]).find(entry=>String(entry.code)===String(person.code)&&String(entry.lesson_key)===key);if(!winner||Number(item.score)!==Number(winner.score)||Number(item.total)!==Number(winner.total))continue;if(!old||String(item.submitted_at||'')>=String(old.submitted_at||''))latest.set(key,item);
           }
           columns.push({
             title:(names[subject]||subject)+(course?' · '+course+' курс':''),
